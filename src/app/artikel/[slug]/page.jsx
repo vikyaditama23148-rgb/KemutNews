@@ -1,26 +1,42 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getArticleBySlug, getRelatedArticles, getHomepageFeed, getApprovedComments, getReactionCounts } from "@/lib/data";
+import {
+  ChevronRight,
+  Clock,
+  Calendar,
+  ArrowRight,
+  Quote,
+  MessageCircle,
+  TrendingUp,
+} from "lucide-react";
+import {
+  getArticleBySlug,
+  getRelatedArticles,
+  getHomepageFeed,
+  getApprovedComments,
+  getReactionCounts,
+} from "@/lib/data";
 import { formatDate, formatDateLong, formatReadingTime } from "@/lib/format";
-import NewsCard from "@/components/NewsCard";
+import { extractArticleHeadings } from "@/lib/headings";
 import ShareBar from "@/components/ShareBar";
-import TrendingSidebar from "@/components/TrendingSidebar";
 import CommentForm from "@/components/CommentForm";
 import CommentList from "@/components/CommentList";
 import ViewTracker from "@/components/ViewTracker";
 import LiveViewCount from "@/components/LiveViewCount";
 import ArticleReactions from "@/components/ArticleReactions";
-import ReactMarkdown from "react-markdown";
+import ArticleBody from "@/components/ArticleBody";
+import ArticleToc from "@/components/ArticleToc";
+import SidebarNewsletter from "@/components/SidebarNewsletter";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL, SITE_NAME, LOGO_URL, SITE_LANGUAGE, EDITOR_IN_CHIEF } from "@/lib/siteConfig";
 
 export async function generateMetadata({ params }) {
   const article = await getArticleBySlug(params.slug);
   if (!article) return {};
- 
+
   const url = `/artikel/${article.slug}`;
- 
+
   return {
     title: article.title,
     description: article.excerpt,
@@ -59,7 +75,16 @@ export default async function ArticlePage({ params }) {
   // dengan pasti bahwa ini artikel berita — judul, tanggal terbit, penulis, gambar,
   // dan penerbitnya — tanpa harus menebak dari teks halaman.
   const articleUrl = `${SITE_URL}/artikel/${article.slug}`;
-  const authorName = article.author?.name;
+  const authorName = article.author?.name || "Redaksi KEMUTNEWS";
+  const authorRole = article.author?.role || "Kontributor";
+  const authorHref = authorName === EDITOR_IN_CHIEF.name ? EDITOR_IN_CHIEF.path : null;
+  const authorInitials = authorName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -73,11 +98,13 @@ export default async function ArticlePage({ params }) {
         datePublished: article.published_at,
         ...(article.cover_image_url ? { image: [article.cover_image_url] } : {}),
         ...(article.category?.name ? { articleSection: article.category.name } : {}),
-        author: authorName
+        author: article.author?.name
           ? {
               "@type": "Person",
-              name: authorName,
-              ...(authorName === EDITOR_IN_CHIEF.name ? { url: `${SITE_URL}${EDITOR_IN_CHIEF.path}` } : {}),
+              name: article.author.name,
+              ...(article.author.name === EDITOR_IN_CHIEF.name
+                ? { url: `${SITE_URL}${EDITOR_IN_CHIEF.path}` }
+                : {}),
             }
           : { "@type": "Organization", name: SITE_NAME },
         publisher: {
@@ -92,208 +119,426 @@ export default async function ArticlePage({ params }) {
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
           ...(article.category
-            ? [{ "@type": "ListItem", position: 2, name: article.category.name, item: `${SITE_URL}/kategori/${article.category.slug}` }]
+            ? [
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: article.category.name,
+                  item: `${SITE_URL}/kategori/${article.category.slug}`,
+                },
+              ]
             : []),
-          { "@type": "ListItem", position: article.category ? 3 : 2, name: article.title, item: articleUrl },
+          {
+            "@type": "ListItem",
+            position: article.category ? 3 : 2,
+            name: article.title,
+            item: articleUrl,
+          },
         ],
       },
     ],
   };
 
+  // Ekstrak heading untuk Daftar Isi; gunakan bagian halaman jika artikel tanpa subjudul
+  const extractedHeadings = extractArticleHeadings(article.content);
+  const tocItems =
+    extractedHeadings.length > 0
+      ? extractedHeadings
+      : [
+          { id: "isi-berita", text: "Isi Berita", level: 2 },
+          { id: "reaksi-pembaca", text: "Reaksi Pembaca", level: 2 },
+          { id: "comments-section", text: "Diskusi & Komentar", level: 2 },
+        ];
+
+  // Lengkapi artikel terkait bila kategori hanya punya sedikit artikel
+  const sidebarRelated = [...related];
+  if (sidebarRelated.length < 3 && Array.isArray(mostRead)) {
+    const existingSlugs = new Set([article.slug, ...sidebarRelated.map((a) => a.slug)]);
+    for (const item of mostRead) {
+      if (sidebarRelated.length >= 3) break;
+      if (!existingSlugs.has(item.slug)) {
+        sidebarRelated.push(item);
+        existingSlugs.add(item.slug);
+      }
+    }
+  }
+
   return (
-    <article>
+    <article className="bg-brand-surface">
       <JsonLd data={articleJsonLd} />
       <ViewTracker slug={article.slug} />
-      <div className="mx-auto max-w-[1440px] px-4 pt-6 md:px-8">
+
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-10 lg:px-8">
         {/* Breadcrumb */}
-        <nav className="mb-4 text-xs text-brand-secondary">
-          <Link href="/" className="hover:text-brand-primary">
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-secondary"
+        >
+          <Link href="/" className="transition hover:text-brand-primary">
             Beranda
           </Link>
           {article.category && (
             <>
-              <span className="mx-1.5">/</span>
-              <Link href={`/kategori/${article.category.slug}`} className="hover:text-brand-primary">
+              <ChevronRight size={12} className="shrink-0 text-brand-secondary/50" />
+              <Link
+                href={`/kategori/${article.category.slug}`}
+                className="transition hover:text-brand-primary"
+              >
                 {article.category.name}
               </Link>
             </>
           )}
+          <ChevronRight size={12} className="shrink-0 text-brand-secondary/50" />
+          <span className="line-clamp-1 text-brand-ink">{article.title}</span>
         </nav>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
-          {/* MAIN COLUMN */}
-          <div className="min-w-0">
-            <div className="mx-auto w-full max-w-[720px]">
-              {article.category && (
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 bg-brand-primary" />
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-brand-primary">
-                    {article.category.name}
-                  </span>
-                </div>
-              )}
-
-              <h1 className="font-headline text-[28px] font-black leading-[1.2] tracking-tight text-brand-ink md:text-[38px] md:leading-[1.15]">
-                {article.title}
-              </h1>
-              <p className="mt-4 text-[17px] leading-relaxed text-brand-secondary md:text-[19px]">
-                {article.excerpt}
-              </p>
-
-              {/* Byline */}
-              <div className="mt-6 flex items-center gap-3 border-y border-brand-outlineVariant/40 py-4">
-                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-brand-surfaceContainer">
-                  {article.author?.avatar_url && (
-                    <Image
-                      src={article.author.avatar_url}
-                      alt={article.author.name || "Penulis"}
-                      fill
-                      sizes="40px"
-                      className="object-cover"
-                    />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-brand-ink">
-                    {article.author?.name || "Redaksi KEMUTNEWS"}
-                  </p>
-                  <p className="text-[11px] text-brand-secondary">
-                    {article.author?.role || "Kontributor"}
-                  </p>
-                </div>
-                <div className="hidden shrink-0 flex-col items-end text-[11px] text-brand-secondary sm:flex">
-                  <span>{formatDateLong(article.published_at)}</span>
-                  <span>{formatReadingTime(article.reading_time_minutes)}</span>
-                  <LiveViewCount slug={article.slug} initialCount={article.view_count} />
-                </div>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px] text-brand-secondary sm:hidden">
-                <span>{formatDate(article.published_at)}</span>
-                <span>{formatReadingTime(article.reading_time_minutes)}</span>
-                <LiveViewCount slug={article.slug} initialCount={article.view_count} />
-              </div>
-            </div>
-
-            {/* Cover image */}
+        {/* Main 2-Column Grid */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-12">
+          {/* LEFT COLUMN: ARTICLE CONTENT */}
+          <div className="min-w-0 lg:col-span-2">
+            {/* Featured Image */}
             {article.cover_image_url && (
-              <div className="mx-auto mt-6 w-full max-w-[720px]">
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-brand-surfaceContainer">
+              <div className="relative mb-6 overflow-hidden rounded-2xl bg-brand-surfaceContainer shadow-md">
+                <div className="relative h-[240px] w-full sm:h-[340px] md:h-[420px]">
                   <Image
                     src={article.cover_image_url}
                     alt={article.title}
                     fill
                     priority
-                    sizes="(min-width: 1024px) 720px, 100vw"
+                    sizes="(min-width: 1024px) 66vw, 100vw"
                     className="object-cover"
                   />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+                </div>
+                {article.category && (
+                  <Link
+                    href={`/kategori/${article.category.slug}`}
+                    className="absolute left-4 top-4 rounded-full bg-white/95 px-4 py-1.5 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur transition hover:text-brand-primary sm:left-6 sm:top-6"
+                  >
+                    {article.category.name}
+                  </Link>
+                )}
+              </div>
+            )}
+
+            {/* Article Header */}
+            <header className="mb-8">
+              {!article.cover_image_url && article.category && (
+                <div className="mb-3">
+                  <Link
+                    href={`/kategori/${article.category.slug}`}
+                    className="inline-flex items-center gap-2 rounded-full bg-brand-primary/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-primary"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-primary" />
+                    {article.category.name}
+                  </Link>
+                </div>
+              )}
+
+              {/* Author & Meta & Share */}
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-brand-outlineVariant/30 pb-5">
+                <div className="flex items-center gap-3">
+                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-xs font-bold text-brand-secondary">
+                    {article.author?.avatar_url ? (
+                      <Image
+                        src={article.author.avatar_url}
+                        alt={authorName}
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      authorInitials
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-brand-ink">
+                      {authorHref ? (
+                        <Link href={authorHref} className="hover:text-brand-primary hover:underline">
+                          {authorName}
+                        </Link>
+                      ) : (
+                        authorName
+                      )}
+                    </p>
+                    <p className="text-[11px] text-brand-secondary">{authorRole}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-brand-secondary">
+                  <span className="flex items-center gap-1.5">
+                    <Calendar size={12} />
+                    {formatDateLong(article.published_at)}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Clock size={12} />
+                    {formatReadingTime(article.reading_time_minutes)}
+                  </span>
+                  <LiveViewCount slug={article.slug} initialCount={article.view_count} />
+                </div>
+
+                <ShareBar title={article.title} excerpt={article.excerpt} />
+              </div>
+
+              {/* Title */}
+              <h1 className="mb-4 font-headline text-2xl font-black leading-tight tracking-tight text-brand-ink sm:text-3xl md:text-4xl">
+                {article.title}
+              </h1>
+
+              {/* Excerpt */}
+              {article.excerpt && (
+                <p className="text-[15px] leading-relaxed text-brand-secondary sm:text-base">
+                  {article.excerpt}
+                </p>
+              )}
+            </header>
+
+            {/* Article Body */}
+            <div id="isi-berita" className="scroll-mt-28">
+              <ArticleBody content={article.content} />
+            </div>
+
+            {/* Reactions */}
+            <div id="reaksi-pembaca" className="mt-8 scroll-mt-28">
+              <ArticleReactions slug={article.slug} initialCounts={reactionCounts} />
+            </div>
+
+            {/* Tags & Share */}
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-brand-outlineVariant/40 pt-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="mr-1 text-xs font-bold text-brand-ink">Tag:</span>
+                {article.category && (
+                  <Link
+                    href={`/kategori/${article.category.slug}`}
+                    className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                  >
+                    {article.category.name}
+                  </Link>
+                )}
+                <Link
+                  href="/"
+                  className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                >
+                  KEMUTNEWS
+                </Link>
+                <Link
+                  href="/cari"
+                  className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                >
+                  Berita Komunitas
+                </Link>
+              </div>
+
+              <ShareBar title={article.title} excerpt={article.excerpt} showLabel />
+            </div>
+
+            {/* Author Info Card */}
+            <div className="mt-8 flex items-center gap-3.5 rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-sm">
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-sm font-bold text-brand-secondary">
+                {article.author?.avatar_url ? (
+                  <Image
+                    src={article.author.avatar_url}
+                    alt={authorName}
+                    fill
+                    sizes="44px"
+                    className="object-cover"
+                  />
+                ) : (
+                  authorInitials
+                )}
+              </div>
+              <div className="min-w-0 text-[13px] leading-snug">
+                <p className="text-brand-secondary">
+                  Ditulis oleh{" "}
+                  {authorHref ? (
+                    <Link
+                      href={authorHref}
+                      className="font-bold text-brand-ink hover:text-brand-primary hover:underline"
+                    >
+                      {authorName}
+                    </Link>
+                  ) : (
+                    <span className="font-bold text-brand-ink">{authorName}</span>
+                  )}
+                </p>
+                <p className="mt-0.5 text-xs text-brand-secondary/80">{authorRole}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: SIDEBAR */}
+          <aside className="space-y-8 lg:col-span-1">
+            {/* 1. Daftar Isi */}
+            <ArticleToc items={tocItems} />
+
+            {/* 2. Promo / Agenda Card */}
+            <div className="relative overflow-hidden rounded-2xl bg-brand-ink p-6 text-white shadow-lg">
+              <div
+                className="pointer-events-none absolute inset-0 opacity-20"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(circle at top right, #b91c1c, transparent 60%), radial-gradient(circle at bottom left, #763300, transparent 60%)",
+                }}
+              />
+              <div className="relative z-10">
+                <div className="mb-2.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-brand-onPrimaryContainer">
+                  <span className="h-2 w-2 rounded-full bg-brand-primaryContainer" />
+                  AGENDA &amp; KEGIATAN
+                </div>
+                <h3 className="mb-2.5 font-headline text-lg font-bold leading-snug">
+                  Jadi Bagian dari Setiap Kegiatan KEMUT
+                </h3>
+                <p className="mb-6 text-xs leading-relaxed text-white/75">
+                  Ikuti jadwal acara, liputan terkini, dan kebersamaan keluarga besar KEMUT.
+                </p>
+                <Link
+                  href="/agenda"
+                  className="inline-flex items-center gap-2 rounded-full bg-brand-primary px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-primaryContainer"
+                >
+                  Lihat Agenda
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+
+            {/* 3. Artikel Terkait */}
+            {sidebarRelated.length > 0 && (
+              <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
+                <h3 className="mb-5 font-headline text-base font-bold text-brand-ink">
+                  Artikel Terkait
+                </h3>
+                <div className="space-y-5">
+                  {sidebarRelated.map((item) => (
+                    <Link
+                      key={item.slug}
+                      href={`/artikel/${item.slug}`}
+                      className="group flex gap-3.5"
+                    >
+                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-brand-surfaceContainer">
+                        {item.cover_image_url && (
+                          <Image
+                            src={item.cover_image_url}
+                            alt={item.title}
+                            fill
+                            sizes="80px"
+                            className="object-cover transition duration-300 group-hover:scale-110"
+                          />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="line-clamp-2 text-xs font-bold leading-snug text-brand-ink transition group-hover:text-brand-primary">
+                          {item.title}
+                        </h4>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-brand-secondary">
+                          <span>{formatDate(item.published_at)}</span>
+                          <span className="flex items-center gap-1">
+                            <Clock size={10} />
+                            {formatReadingTime(item.reading_time_minutes)}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* Body */}
-            <div className="prose-kemut mx-auto mt-8 w-full max-w-[720px]">
-              <ReactMarkdown>{article.content || ""}</ReactMarkdown>
-
-              <ShareBar title={article.title} />
-
-              <div className="mt-6">
-                <ArticleReactions slug={article.slug} initialCounts={reactionCounts} />
+            {/* 4. Paling Dibaca */}
+            {mostRead && mostRead.length > 0 && (
+              <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
+                <div className="mb-5 flex items-center gap-2">
+                  <TrendingUp size={16} className="text-brand-primary" />
+                  <h3 className="font-headline text-base font-bold text-brand-ink">
+                    Paling Dibaca
+                  </h3>
+                </div>
+                <ol className="space-y-4">
+                  {mostRead.map((item, idx) => (
+                    <li key={item.slug}>
+                      <Link
+                        href={`/artikel/${item.slug}`}
+                        className="group flex items-start gap-3"
+                      >
+                        <span className="font-headline text-lg font-light leading-none text-brand-outlineVariant transition group-hover:text-brand-primary">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <h4 className="line-clamp-2 pt-0.5 text-xs font-bold leading-snug text-brand-ink transition group-hover:text-brand-primary">
+                          {item.title}
+                        </h4>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
               </div>
+            )}
 
-              {/* Keterangan penulis — ringkas & profesional */}
-              {(() => {
-                const authorName = article.author?.name || "Redaksi KEMUTNEWS";
-                const authorRole = article.author?.role || "Kontributor";
-                const authorHref = authorName === "Viky Aditama" ? "/redaksi/pimpinan-redaksi" : null;
-                const initials = authorName
-                  .split(/\s+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((w) => w[0].toUpperCase())
-                  .join("");
+            {/* 5. Newsletter */}
+            <SidebarNewsletter />
 
-                return (
-                  <div className="mt-8 flex items-center gap-3 border-t border-brand-outlineVariant/40 pt-5">
-                    <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-[13px] font-semibold text-brand-secondary">
-                      {article.author?.avatar_url ? (
-                        <Image
-                          src={article.author.avatar_url}
-                          alt={authorName}
-                          fill
-                          sizes="40px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        initials
-                      )}
-                    </div>
-                    <div className="min-w-0 text-[13px] leading-snug">
-                      <p className="text-brand-secondary">
-                        Ditulis oleh{" "}
-                        {authorHref ? (
-                          <Link
-                            href={authorHref}
-                            className="font-semibold text-brand-ink hover:text-brand-primary hover:underline"
-                          >
-                            {authorName}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold text-brand-ink">{authorName}</span>
-                        )}
-                      </p>
-                      <p className="mt-0.5 text-[12px] text-brand-secondary/80">{authorRole}</p>
-                    </div>
-                  </div>
-                );
-              })()}
+            {/* 6. Editorial Quote Box */}
+            <div className="relative rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLow/70 p-6">
+              <Quote
+                size={26}
+                className="pointer-events-none absolute left-4 top-4 text-brand-primary/15"
+                aria-hidden="true"
+              />
+              <p className="relative z-10 mb-4 pl-4 pt-3 text-xs italic leading-relaxed text-brand-secondary">
+                &ldquo;Setiap cerita kebersamaan adalah arsip berharga yang menjaga keluarga besar KEMUT tetap terhubung lintas generasi.&rdquo;
+              </p>
+              <div className="mb-2 ml-4 h-0.5 w-8 bg-brand-primary" />
+              <div className="ml-4 text-[10px] font-bold uppercase tracking-widest text-brand-primary">
+                REDAKSI KEMUTNEWS
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        {/* FULL-WIDTH COMMENTS SECTION */}
+        <section
+          id="comments-section"
+          className="mt-14 scroll-mt-28 border-t border-brand-outlineVariant/40 pt-10"
+        >
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <h2 className="font-headline text-xl font-extrabold text-brand-ink sm:text-2xl">
+              Komentar{" "}
+              <span className="text-brand-primary">({comments.length})</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            {/* Comments list */}
+            <div className="lg:col-span-2">
+              <CommentList comments={comments} />
             </div>
 
-            {/* Komentar — sengaja di luar wrapper "prose-kemut" supaya
-                gaya drop-cap & tipografi artikel tidak ikut ke teks komentar */}
-            <div className="mx-auto mt-8 w-full max-w-[720px]">
-              <div className="border-t border-brand-outlineVariant/40 pt-6">
-                <CommentList comments={comments} />
-                <div className="mt-6">
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-brand-secondary">
-                    Tinggalkan Komentar
-                  </p>
+            {/* Sticky CTA + Comment Form */}
+            <div className="lg:col-span-1">
+              <div className="space-y-4 lg:sticky lg:top-28">
+                <div className="comment-cta-card relative overflow-hidden rounded-2xl p-5 text-white shadow-lg">
+                  <div className="comment-cta-glow" />
+                  <div className="relative z-10 flex items-center gap-3">
+                    <div className="comment-cta-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15">
+                      <MessageCircle size={20} />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold leading-tight">Apa pendapatmu?</div>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-white/85">
+                        Yuk tulis komentar, pendapatmu bisa memberi inspirasi bagi pembaca lain!
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
+                  <h3 className="mb-4 font-headline text-base font-bold text-brand-ink">
+                    Tulis Komentar
+                  </h3>
                   <CommentForm articleSlug={article.slug} />
                 </div>
               </div>
             </div>
           </div>
-
-          {/* SIDEBAR */}
-          <aside className="hidden lg:block">
-            <div className="sticky top-28">
-              <TrendingSidebar articles={mostRead} />
-            </div>
-          </aside>
-        </div>
-      </div>
-
-      {/* Related articles */}
-      {related.length > 0 && (
-        <section className="mx-auto max-w-[1440px] px-4 py-14 md:px-8">
-          <div className="mb-6 flex items-center justify-between bg-brand-surfaceLow px-3 py-2">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 bg-brand-primary" />
-              <h2 className="font-headline text-[16px] font-bold uppercase tracking-tight text-brand-ink">
-                Artikel Terkait {article.category ? `Kategori ${article.category.name}` : ""}
-              </h2>
-            </div>
-          </div>
-          <div className="grid gap-px bg-brand-outlineVariant/30 sm:grid-cols-2 lg:grid-cols-3">
-            {related.map((a) => (
-              <NewsCard key={a.slug} article={a} />
-            ))}
-          </div>
         </section>
-      )}
-
-      {/* Mobile: trending list below related (sidebar hidden on mobile) */}
-      <div className="mx-auto max-w-[1440px] px-4 pb-12 md:px-8 lg:hidden">
-        <TrendingSidebar articles={mostRead} />
       </div>
     </article>
   );

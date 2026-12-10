@@ -62,18 +62,19 @@ export default function ArticleReactions({ slug, initialCounts }) {
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-brand-surfaceLow p-4">
-      <span className="mr-1 w-full text-[11px] font-bold uppercase tracking-wide text-brand-secondary sm:w-auto">
-        Bagaimana perasaanmu?
+    <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLow/60 p-4 sm:p-5">
+      <span className="mr-1 w-full text-xs font-bold text-brand-ink sm:w-auto">
+        Bagaimana reaksi Anda?
       </span>
       {EMOJIS.map(({ emoji, label }) => (
         <button
           key={emoji}
+          type="button"
           onClick={() => handleClick(emoji)}
           title={label}
-          className={`flex items-center gap-1.5 border px-3 py-1.5 text-sm transition ${
+          className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition ${
             selected === emoji
-              ? "border-brand-primary bg-brand-primary/10"
+              ? "border-brand-primary bg-brand-primary/10 text-brand-primary"
               : "border-brand-outlineVariant/50 bg-brand-surfaceLowest hover:border-brand-primary"
           }`}
         >
@@ -83,7 +84,11 @@ export default function ArticleReactions({ slug, initialCounts }) {
           )}
         </button>
       ))}
-      {total > 0 && <span className="ml-auto text-[11px] text-brand-secondary">{total} reaksi</span>}
+      {total > 0 && (
+        <span className="ml-auto text-xs font-medium text-brand-secondary">
+          {total} reaksi
+        </span>
+      )}
     </div>
   );
 }
