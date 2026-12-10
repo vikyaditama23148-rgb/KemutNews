@@ -198,22 +198,28 @@ export default async function ArticlePage({ params }) {
           <div className="min-w-0 lg:col-span-2">
             {/* Featured Image */}
             {article.cover_image_url && (
-              <div className="relative mb-6 overflow-hidden rounded-2xl bg-brand-surfaceContainer shadow-md">
-                <div className="relative h-[240px] w-full sm:h-[340px] md:h-[420px]">
-                  <Image
+              <div className="relative mb-6 overflow-hidden rounded-2xl bg-brand-night shadow-md">
+                {/* Latar blur halus agar foto potret tetap tampil utuh & estetis */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={article.cover_image_url}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl"
+                />
+                <div className="relative z-10 flex w-full items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
                     src={article.cover_image_url}
                     alt={article.title}
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 66vw, 100vw"
-                    className="object-cover"
+                    className="h-auto max-h-[560px] w-full object-contain"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
                 </div>
                 {article.category && (
                   <Link
                     href={`/kategori/${article.category.slug}`}
-                    className="absolute left-4 top-4 rounded-full bg-brand-surfaceLowest/95 px-4 py-1.5 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur transition hover:text-brand-primary sm:left-6 sm:top-6"
+                    className="absolute left-4 top-4 z-20 rounded-full bg-brand-surfaceLowest/95 px-4 py-1.5 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur transition hover:text-brand-primary sm:left-6 sm:top-6"
                   >
                     {article.category.name}
                   </Link>

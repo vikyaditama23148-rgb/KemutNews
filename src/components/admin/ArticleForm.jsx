@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { UploadCloud, Loader2, Bold, Italic, Quote, Heading2, List } from "lucide-react";
+import { UploadCloud, Loader2, Bold, Italic, Quote, Heading2, List, SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import CoverImageAdjuster from "@/components/admin/CoverImageAdjuster";
 
 function SubmitButton({ label }) {
   const { pending } = useFormStatus();
@@ -62,6 +63,9 @@ export default function ArticleForm({ action, categories, initialData, errorMess
   const [coverUrl, setCoverUrl] = useState(initialData?.cover_image_url || "");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [adjusterSrc, setAdjusterSrc] = useState("");
+  const [pendingFileName, setPendingFileName] = useState("cover");
+  const [pendingIsObjectUrl, setPendingIsObjectUrl] = useState(false);
   const [title, setTitle] = useState(initialData?.title || "");
   const [slug, setSlug] = useState(initialData?.slug || "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initialData?.slug));
@@ -103,21 +107,27 @@ export default function ArticleForm({ action, categories, initialData, errorMess
       .replace(/-+/g, "-");
   }
 
-  async function handleFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  function closeAdjuster() {
+    if (pendingIsObjectUrl && adjusterSrc) {
+      URL.revokeObjectURL(adjusterSrc);
+    }
+    setAdjusterSrc("");
+    setPendingIsObjectUrl(false);
+  }
 
+  async function uploadBlobToSupabase(blob, baseNameInput = "cover") {
     setUploading(true);
     setUploadError("");
 
     try {
-      const compressedBlob = await compressImage(file, 1200, 0.8);
-
       const supabase = createClient();
-      const baseName = file.name.replace(/\s+/g, "-").replace(/\.[^.]+$/, "");
+      const baseName = baseNameInput
+        .replace(/\s+/g, "-")
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^a-zA-Z0-9-_]/g, "") || "cover";
       const path = `covers/${Date.now()}-${baseName}.jpg`;
 
-      const { error } = await supabase.storage.from("kemutnews-media").upload(path, compressedBlob, {
+      const { error } = await supabase.storage.from("kemutnews-media").upload(path, blob, {
         cacheControl: "3600",
         upsert: false,
         contentType: "image/jpeg",
@@ -133,6 +143,41 @@ export default function ArticleForm({ action, categories, initialData, errorMess
           : `Upload gagal: ${err.message}`
       );
     } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+    setUploadError("");
+
+    const objectUrl = URL.createObjectURL(file);
+    setPendingFileName(file.name);
+    setPendingIsObjectUrl(true);
+    setAdjusterSrc(objectUrl);
+  }
+
+  function handleOpenExistingAdjuster() {
+    if (!coverUrl) return;
+    setUploadError("");
+    setPendingFileName(slug || "cover");
+    setPendingIsObjectUrl(false);
+    setAdjusterSrc(coverUrl);
+  }
+
+  async function handleQuickUploadRaw(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+    setUploading(true);
+    setUploadError("");
+    try {
+      const compressedBlob = await compressImage(file, 1200, 0.8);
+      await uploadBlobToSupabase(compressedBlob, file.name);
+    } catch (err) {
+      setUploadError(`Upload gagal: ${err.message}`);
       setUploading(false);
     }
   }
@@ -260,23 +305,44 @@ export default function ArticleForm({ action, categories, initialData, errorMess
           Gambar Sampul
         </label>
         <input type="hidden" name="cover_image_url" value={coverUrl} />
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={coverUrl} alt="Preview" className="h-20 w-28 rounded-card object-cover" />
+            <img
+              src={coverUrl}
+              alt="Preview"
+              className="h-24 w-40 rounded-card border border-cream-line bg-slate-900/5 object-contain"
+            />
           ) : (
-            <div className="flex h-20 w-28 items-center justify-center rounded-card border border-dashed border-cream-line text-stone-light">
+            <div className="flex h-24 w-40 items-center justify-center rounded-card border border-dashed border-cream-line text-stone-light">
               <UploadCloud size={20} strokeWidth={1.5} />
             </div>
           )}
-          <label className="cursor-pointer rounded-card border border-cream-line px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:border-gold hover:text-gold-deep">
-            {uploading ? "Memproses & mengunggah..." : "Pilih Gambar"}
-            <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" disabled={uploading} />
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="cursor-pointer rounded-card border border-cream-line bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:border-gold hover:text-gold-deep">
+              {uploading ? "Memproses & mengunggah..." : "Pilih & Atur Gambar"}
+              <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" disabled={uploading} />
+            </label>
+            {coverUrl && (
+              <button
+                type="button"
+                onClick={handleOpenExistingAdjuster}
+                disabled={uploading}
+                className="flex items-center gap-1.5 rounded-card border border-ink bg-ink px-3.5 py-2 text-xs font-semibold uppercase tracking-wide text-cream transition hover:bg-gold hover:text-ink disabled:opacity-50"
+              >
+                <SlidersHorizontal size={13} />
+                Sesuaikan Foto
+              </button>
+            )}
+            <label className="cursor-pointer rounded-card border border-dashed border-cream-line px-3 py-2 text-[11px] font-medium text-stone transition hover:border-ink hover:text-ink">
+              Upload Cepat (Otomatis)
+              <input type="file" accept="image/*" onChange={handleQuickUploadRaw} className="hidden" disabled={uploading} />
+            </label>
+          </div>
         </div>
         {uploadError && <p className="mt-2 text-xs text-red-600">{uploadError}</p>}
         <p className="mt-2 text-xs text-stone-light">
-          Foto otomatis diperkecil & dikompres saat upload (supaya preview WhatsApp berfungsi). Atau tempel URL gambar langsung:
+          Gunakan <strong>Pilih &amp; Atur Gambar</strong> atau <strong>Sesuaikan Foto</strong> untuk mengatur posisi, zoom, rasio (16:9 / potret), atau menampilkan foto utuh tanpa terpotong. Atau tempel URL gambar langsung:
         </p>
         <input
           type="url"
@@ -356,6 +422,18 @@ export default function ArticleForm({ action, categories, initialData, errorMess
       </div>
 
       <SubmitButton label={initialData ? "Simpan Perubahan" : "Publikasikan Artikel"} />
+
+      {adjusterSrc && (
+        <CoverImageAdjuster
+          src={adjusterSrc}
+          title={title}
+          onCancel={closeAdjuster}
+          onConfirm={async (blob) => {
+            await uploadBlobToSupabase(blob, pendingFileName);
+            closeAdjuster();
+          }}
+        />
+      )}
     </form>
   );
 }
