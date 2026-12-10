@@ -121,7 +121,7 @@ export default async function HomePage() {
 
       {/* CTA Kolaborasi / Kirim Kabar */}
       <section className="px-4 pb-14 sm:px-6 lg:px-8">
-        <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 overflow-hidden rounded-3xl bg-brand-ink p-8 text-white shadow-xl sm:p-12 md:flex-row md:items-center md:p-14">
+        <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 overflow-hidden rounded-3xl bg-brand-night p-8 text-white shadow-xl sm:p-12 md:flex-row md:items-center md:p-14">
           <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-brand-primary opacity-25 blur-[100px]" />
           <div className="relative z-10 max-w-lg">
             <div className="mb-2 text-xs font-bold uppercase tracking-widest text-brand-onPrimaryContainer">

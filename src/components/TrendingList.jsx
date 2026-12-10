@@ -5,7 +5,7 @@ export default function TrendingList({ articles }) {
   if (!articles || articles.length === 0) return null;
 
   return (
-    <section className="w-full bg-brand-ink py-8 px-4 md:px-8">
+    <section className="w-full bg-brand-night py-8 px-4 md:px-8">
       <div className="mx-auto max-w-[1440px]">
         <div className="mb-5 flex items-center gap-2 border-b-2 border-brand-primaryContainer pb-3">
           <span className="h-2.5 w-2.5 bg-brand-primaryContainer" />

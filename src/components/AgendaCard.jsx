@@ -10,7 +10,7 @@ export default function AgendaCard({ item }) {
 
   return (
     <div className="group flex gap-4 bg-brand-surfaceLowest p-4 shadow-sm">
-      <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center bg-brand-ink text-white">
+      <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center bg-brand-night text-white">
         <span className="font-headline text-lg font-bold leading-none text-brand-primaryContainer">{day}</span>
         <span className="mt-1 text-[9px] font-bold tracking-wide">{month}</span>
       </div>

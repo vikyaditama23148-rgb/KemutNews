@@ -72,7 +72,7 @@ export default function RedaksiPage() {
           ))}
         </div>
 
-      <div className="mt-8 flex flex-col items-start justify-between gap-4 bg-brand-ink p-7 text-white sm:flex-row sm:items-center">
+      <div className="mt-8 flex flex-col items-start justify-between gap-4 bg-brand-night p-7 text-white sm:flex-row sm:items-center">
         <div>
           <h2 className="font-headline text-lg font-bold">Ingin Berkontribusi?</h2>
           <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/60">

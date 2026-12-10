@@ -43,7 +43,7 @@ export default function NewsList({ articles }) {
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
               />
               {article.category && (
-                <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[10px] font-bold text-brand-ink shadow-sm backdrop-blur">
+                <span className="absolute bottom-3 left-3 rounded-full bg-brand-surfaceLowest/95 px-3 py-1 text-[10px] font-bold text-brand-ink shadow-sm backdrop-blur">
                   {article.category.name}
                 </span>
               )}

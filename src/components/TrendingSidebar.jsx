@@ -4,7 +4,7 @@ export default function TrendingSidebar({ articles }) {
   if (!articles || articles.length === 0) return null;
 
   return (
-    <div className="bg-brand-ink p-5">
+    <div className="bg-brand-night p-5">
       <div className="mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
         <span className="h-2 w-2 bg-brand-primaryContainer" />
         <h3 className="text-[13px] font-bold uppercase tracking-wide text-white">

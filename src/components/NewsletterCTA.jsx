@@ -47,7 +47,7 @@ export default function NewsletterCTA() {
   }
 
   return (
-    <section className="w-full bg-brand-ink px-4 py-14 text-center text-white md:px-8">
+    <section className="w-full bg-brand-night px-4 py-14 text-center text-white md:px-8">
       <div className="mx-auto max-w-2xl">
         <p className="text-[11px] font-bold uppercase tracking-widest text-brand-primaryContainer">
           Dukung Jurnalisme Independen KEMUT

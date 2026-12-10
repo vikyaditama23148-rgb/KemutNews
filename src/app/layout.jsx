@@ -42,11 +42,28 @@ export const metadata = {
 // tidak akan muncul di halaman publik sampai ada deploy berikutnya.
 export const dynamic = "force-dynamic";
 
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('kemutnews-theme');
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'dark' || (!saved && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch (e) {}
+})();
+`;
+
 export default async function RootLayout({ children }) {
   const categories = await getCategories();
 
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className={`${merriweather.variable} ${publicSans.variable}`}>
         <TopBar />
         <Header categories={categories} />

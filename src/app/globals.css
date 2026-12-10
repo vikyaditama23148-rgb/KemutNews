@@ -2,12 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --brand-primary: 147 0 11;
+  --brand-primary-container: 185 28 28;
+  --brand-on-primary-container: 255 205 199;
+  --brand-secondary: 86 94 116;
+  --brand-tertiary: 118 51 0;
+  --brand-tertiary-container: 155 69 0;
+  --brand-ink: 20 27 43;
+  --brand-ink-variant: 91 64 61;
+  --brand-surface: 249 249 255;
+  --brand-surface-lowest: 255 255 255;
+  --brand-surface-low: 241 243 255;
+  --brand-surface-container: 233 237 255;
+  --brand-surface-high: 225 232 253;
+  --brand-surface-highest: 220 226 247;
+  --brand-outline: 143 111 108;
+  --brand-outline-variant: 228 190 185;
+  --brand-night: 20 27 43;
+}
+
+.dark {
+  color-scheme: dark;
+  --brand-primary: 225 45 57;
+  --brand-primary-container: 239 68 68;
+  --brand-on-primary-container: 254 202 202;
+  --brand-secondary: 156 163 175;
+  --brand-tertiary: 251 146 60;
+  --brand-tertiary-container: 234 88 12;
+  --brand-ink: 241 245 249;
+  --brand-ink-variant: 203 213 225;
+  --brand-surface: 10 15 29;
+  --brand-surface-lowest: 17 24 44;
+  --brand-surface-low: 23 32 56;
+  --brand-surface-container: 30 41 69;
+  --brand-surface-high: 38 52 86;
+  --brand-surface-highest: 46 63 102;
+  --brand-outline: 100 116 139;
+  --brand-outline-variant: 51 65 95;
+  --brand-night: 8 13 26;
+}
+
 html {
   scroll-behavior: smooth;
 }
 
 body {
-  @apply bg-brand-surface text-brand-ink font-broadsheet antialiased;
+  @apply bg-brand-surface text-brand-ink font-broadsheet antialiased transition-colors duration-200;
 }
 
 ::selection {
@@ -43,7 +84,7 @@ body {
   line-height: 52px;
   padding-right: 8px;
   padding-top: 6px;
-  color: #93000b;
+  color: rgb(var(--brand-primary));
 }
 
 .prose-kemut blockquote {
@@ -158,7 +199,7 @@ body {
   bottom: 10px;
   left: 7px;
   width: 2px;
-  background-color: #e4beb9;
+  background-color: rgb(var(--brand-outline-variant));
   opacity: 0.55;
 }
 
@@ -181,18 +222,18 @@ body {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background-color: #ffffff;
-  border: 2px solid #e4beb9;
+  background-color: rgb(var(--brand-surface-lowest));
+  border: 2px solid rgb(var(--brand-outline-variant));
   transition: all 0.2s ease;
 }
 
 .toc-item.active::before {
-  background-color: #93000b;
-  border-color: #93000b;
+  background-color: rgb(var(--brand-primary));
+  border-color: rgb(var(--brand-primary));
 }
 
 .toc-item.active {
-  color: #93000b;
+  color: rgb(var(--brand-primary));
   font-weight: 700;
 }
 
@@ -309,7 +350,8 @@ body {
   bottom: 18px;
   z-index: 20;
   border-radius: 12px;
-  background: #ffffff;
+  background: rgb(var(--brand-surface-lowest));
+  border: 1px solid rgb(var(--brand-outline-variant) / 0.35);
   padding: 14px 18px;
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
 }

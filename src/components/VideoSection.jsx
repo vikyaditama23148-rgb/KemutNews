@@ -8,7 +8,7 @@ export default function VideoSection({ videos }) {
   const rest = videos.filter((v) => v !== featured).slice(0, 3);
 
   return (
-    <section className="w-full bg-brand-ink p-6">
+    <section className="w-full rounded-2xl bg-brand-night p-6">
       <div className="mb-4 flex items-center gap-2">
         <span className="h-2.5 w-2.5 bg-brand-primaryContainer" />
         <h2 className="font-headline text-[18px] font-bold uppercase tracking-tight text-white">

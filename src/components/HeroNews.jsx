@@ -37,7 +37,7 @@ export default function HeroNews({ featured, supporting }) {
                 className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />
               {featured.category && (
-                <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3.5 py-1 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur">
+                <span className="absolute bottom-3 left-3 rounded-full bg-brand-surfaceLowest/95 px-3.5 py-1 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur">
                   {featured.category.name}
                 </span>
               )}

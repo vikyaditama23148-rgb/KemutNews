@@ -7,6 +7,7 @@ import Logo from "./Logo";
 import Navigation from "./Navigation";
 import MobileNav from "./MobileNav";
 import SearchOverlay from "./SearchOverlay";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Header({ categories }) {
   const [scrolled, setScrolled] = useState(false);
@@ -43,28 +44,32 @@ export default function Header({ categories }) {
             />
           </div>
 
-          <button
-            onClick={() => setSearchOpen(true)}
-            aria-label="Buka pencarian"
-            className="text-brand-ink transition hover:text-brand-primary lg:hidden"
-          >
-            <Search size={20} strokeWidth={1.75} />
-          </button>
+          <div className="ml-auto flex items-center gap-2.5 sm:gap-3 lg:ml-0">
+            <button
+              onClick={() => setSearchOpen(true)}
+              aria-label="Buka pencarian"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-outlineVariant/60 text-brand-ink transition hover:border-brand-primary hover:text-brand-primary lg:hidden"
+            >
+              <Search size={17} strokeWidth={1.85} />
+            </button>
 
-          <Link
-            href="/agenda"
-            className="hidden shrink-0 items-center gap-1.5 bg-brand-primary px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-brand-onPrimary transition hover:bg-brand-primaryContainer sm:flex"
-          >
-            <CreditCard size={14} /> Ikuti KEMUT
-          </Link>
+            <ThemeToggle />
 
-          <button
-            onClick={() => setMenuOpen(true)}
-            aria-label="Buka menu"
-            className="text-brand-ink transition hover:text-brand-primary lg:hidden"
-          >
-            <Menu size={22} strokeWidth={1.75} />
-          </button>
+            <Link
+              href="/agenda"
+              className="hidden shrink-0 items-center gap-1.5 rounded-full bg-brand-primary px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-brand-onPrimary transition hover:bg-brand-primaryContainer sm:flex"
+            >
+              <CreditCard size={14} /> Ikuti KEMUT
+            </Link>
+
+            <button
+              onClick={() => setMenuOpen(true)}
+              aria-label="Buka menu"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-outlineVariant/60 text-brand-ink transition hover:border-brand-primary hover:text-brand-primary lg:hidden"
+            >
+              <Menu size={18} strokeWidth={1.85} />
+            </button>
+          </div>
         </div>
 
         <Navigation categories={categories} />

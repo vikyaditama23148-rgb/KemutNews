@@ -36,7 +36,7 @@ export default function HomeProfileSection({ featured }) {
   return (
     <div id="profil-kemut">
       {/* 1. HERO PROFIL KEMUTNEWS */}
-      <section className="relative overflow-hidden bg-brand-ink px-4 pb-20 pt-14 text-white sm:px-6 md:pb-24 md:pt-18 lg:px-8">
+      <section className="relative overflow-hidden bg-brand-night px-4 pb-20 pt-14 text-white sm:px-6 md:pb-24 md:pt-18 lg:px-8">
         {/* Subtle background photo + editorial overlay */}
         {featured?.cover_image_url && (
           <div
@@ -270,7 +270,7 @@ export default function HomeProfileSection({ featured }) {
 
           {/* Right Brand Showcase Panel */}
           <div className="relative">
-            <div className="relative flex h-[340px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-brand-ink p-8 text-center shadow-xl sm:h-[380px] sm:p-10">
+            <div className="relative flex h-[340px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-brand-night p-8 text-center shadow-xl sm:h-[380px] sm:p-10">
               <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-brand-primary opacity-25 blur-[90px]" />
               <div className="pointer-events-none absolute bottom-0 left-0 h-40 w-40 rounded-full bg-brand-tertiary opacity-25 blur-[70px]" />
 
@@ -323,7 +323,7 @@ export default function HomeProfileSection({ featured }) {
 
         {/* 4. KEMUTNEWS DALAM SINGKAT */}
         <div className="mx-auto mt-16 max-w-7xl">
-          <div className="relative grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl bg-brand-ink p-8 text-white shadow-lg sm:p-10 lg:grid-cols-4">
+          <div className="relative grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl bg-brand-night p-8 text-white shadow-lg sm:p-10 lg:grid-cols-4">
             <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-brand-primary opacity-20 blur-[100px]" />
             <div className="relative z-10 lg:col-span-1">
               <div className="mb-1.5 text-[11px] font-bold uppercase tracking-widest text-brand-onPrimaryContainer">

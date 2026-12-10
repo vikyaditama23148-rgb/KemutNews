@@ -213,7 +213,7 @@ export default async function ArticlePage({ params }) {
                 {article.category && (
                   <Link
                     href={`/kategori/${article.category.slug}`}
-                    className="absolute left-4 top-4 rounded-full bg-white/95 px-4 py-1.5 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur transition hover:text-brand-primary sm:left-6 sm:top-6"
+                    className="absolute left-4 top-4 rounded-full bg-brand-surfaceLowest/95 px-4 py-1.5 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur transition hover:text-brand-primary sm:left-6 sm:top-6"
                   >
                     {article.category.name}
                   </Link>
@@ -372,7 +372,7 @@ export default async function ArticlePage({ params }) {
             <ArticleToc items={tocItems} />
 
             {/* 2. Promo / Agenda Card */}
-            <div className="relative overflow-hidden rounded-2xl bg-brand-ink p-6 text-white shadow-lg">
+            <div className="relative overflow-hidden rounded-2xl bg-brand-night p-6 text-white shadow-lg">
               <div
                 className="pointer-events-none absolute inset-0 opacity-20"
                 style={{

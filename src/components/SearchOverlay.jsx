@@ -100,7 +100,7 @@ export default function SearchOverlay({ open, onClose }) {
       >
         <form
           onSubmit={handleSubmit}
-          className="flex items-center gap-3 border border-brand-primaryContainer/50 bg-brand-ink px-5 py-4 shadow-2xl"
+          className="flex items-center gap-3 border border-brand-primaryContainer/50 bg-brand-night px-5 py-4 shadow-2xl"
         >
           <Search size={20} className="shrink-0 text-brand-primaryContainer" strokeWidth={1.75} />
           <input
@@ -123,7 +123,7 @@ export default function SearchOverlay({ open, onClose }) {
         </form>
 
         {/* Panel saran */}
-        <div className="max-h-[60vh] overflow-y-auto border-x border-b border-brand-primaryContainer/30 bg-brand-ink/95 backdrop-blur">
+        <div className="max-h-[60vh] overflow-y-auto border-x border-b border-brand-primaryContainer/30 bg-brand-night/95 backdrop-blur">
           {showSuggestions ? (
             <div className="p-4">
               {suggestions.length > 0 ? (

@@ -46,7 +46,7 @@ export default function NotificationBanner() {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[80] animate-[slideUp_0.3s_ease-out] px-4 pb-4 sm:inset-x-auto sm:right-4">
-      <div className="mx-auto flex max-w-md items-start gap-3 border border-brand-primaryContainer/30 bg-brand-ink p-4 shadow-2xl">
+      <div className="mx-auto flex max-w-md items-start gap-3 border border-brand-primaryContainer/30 bg-brand-night p-4 shadow-2xl">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center bg-brand-primary/20 text-brand-primaryContainer">
           <Bell size={16} />
         </span>

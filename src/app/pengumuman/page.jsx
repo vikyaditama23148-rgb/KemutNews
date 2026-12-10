@@ -32,34 +32,34 @@ const ANNOUNCEMENTS = [
 export default function PengumumanPage() {
   return (
     <div className="container-editorial py-10 md:py-14">
-      <div className="mb-10 border-b border-cream-line pb-6">
+      <div className="mb-10 border-b border-brand-outlineVariant/40 pb-6">
         <span className="eyebrow">Pengumuman</span>
-        <h1 className="mt-2 font-display text-3xl font-bold text-ink md:text-[42px]">
+        <h1 className="mt-2 font-display text-3xl font-bold text-brand-ink md:text-[42px]">
           Pengumuman Resmi
         </h1>
-        <p className="mt-2 max-w-xl text-stone">
+        <p className="mt-2 max-w-xl text-brand-secondary">
           Informasi dan pengumuman resmi dari pengurus keluarga besar KEMUT.
         </p>
       </div>
 
       <div className="mx-auto max-w-2xl space-y-5">
         {ANNOUNCEMENTS.map((item, i) => (
-          <div key={i} className="rounded-card border border-cream-line bg-white p-6">
+          <div key={i} className="rounded-card border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-6">
             <div className="flex items-start gap-4">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/10 text-gold-deep">
                 <Megaphone size={16} strokeWidth={1.75} />
               </span>
               <div>
-                <p className="text-xs font-medium text-stone-light">{formatDateLong(item.date)}</p>
-                <h2 className="mt-1 font-display text-lg font-bold text-ink">{item.title}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-stone">{item.content}</p>
+                <p className="text-xs font-medium text-brand-secondary">{formatDateLong(item.date)}</p>
+                <h2 className="mt-1 font-display text-lg font-bold text-brand-ink">{item.title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-brand-secondary">{item.content}</p>
               </div>
             </div>
           </div>
         ))}
       </div>
 
-      <p className="mx-auto mt-8 max-w-2xl text-xs text-stone-light">
+      <p className="mx-auto mt-8 max-w-2xl text-xs text-brand-secondary/70">
         Catatan: pengumuman di atas hanya formalitas{" "}
         <code>Viky Aditama - Ketua Redaksi</code> (array <code>ANNOUNCEMENTS</code>).
       </p>
