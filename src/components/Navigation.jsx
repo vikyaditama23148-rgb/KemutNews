@@ -28,7 +28,7 @@ export default function Navigation({ categories }) {
   const navItems = buildNavItems(categories);
 
   return (
-    <nav className="hidden h-11 items-center gap-0.5 border-t border-brand-outlineVariant/40 bg-brand-surfaceLowest px-8 lg:flex">
+    <nav className="hidden h-11 items-center gap-0.5 border-t border-brand-primary/30 bg-[#1b2438] px-8 text-white/85 dark:bg-[#070b14] lg:flex">
       {navItems.map((item) => {
         const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
         return (
@@ -37,8 +37,8 @@ export default function Navigation({ categories }) {
             href={item.href}
             className={`flex h-full items-center px-3.5 text-[11px] font-bold uppercase tracking-wide transition-colors ${
               active
-                ? "bg-brand-primaryContainer text-brand-onPrimary"
-                : "text-brand-inkVariant hover:text-brand-ink"
+                ? "bg-brand-primary text-white"
+                : "text-white/80 hover:bg-white/10 hover:text-white"
             }`}
           >
             {item.label}

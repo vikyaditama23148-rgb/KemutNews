@@ -12,7 +12,7 @@ function todayLabel() {
 
 export default function TopBar() {
   return (
-    <div className="hidden h-9 w-full items-center justify-between bg-brand-surfaceLow px-4 text-[11px] font-bold uppercase tracking-wide text-brand-inkVariant md:flex md:px-8">
+    <div className="hidden h-9 w-full items-center justify-between border-b border-brand-outlineVariant/40 bg-brand-surfaceContainer px-4 text-[11px] font-bold uppercase tracking-wide text-brand-inkVariant md:flex md:px-8">
       <div className="flex items-center gap-4">
         <span className="flex items-center gap-1.5 font-semibold normal-case text-brand-ink">
           {todayLabel()}
