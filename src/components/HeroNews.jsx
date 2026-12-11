@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { formatDate, formatReadingTime } from "@/lib/format";
+import VerifiedName from "@/components/VerifiedBadge";
 
 export default function HeroNews({ featured, supporting }) {
   if (!featured) return null;
@@ -49,7 +50,9 @@ export default function HeroNews({ featured, supporting }) {
               <span>•</span>
               <span>{formatReadingTime(featured.reading_time_minutes)}</span>
               <span>•</span>
-              <span>Oleh {featured.author?.name || "Redaksi KEMUTNEWS"}</span>
+              <span>
+                Oleh <VerifiedName name={featured.author?.name || "Redaksi KEMUTNEWS"} size={13} />
+              </span>
             </div>
             <h2 className="mb-3 font-headline text-2xl font-black leading-tight tracking-tight text-brand-ink transition-colors group-hover:text-brand-primary sm:text-3xl md:text-[36px] md:leading-[1.18]">
               {featured.title}

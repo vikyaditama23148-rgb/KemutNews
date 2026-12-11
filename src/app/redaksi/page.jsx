@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
+import VerifiedName from "@/components/VerifiedBadge";
 
 export const metadata = {
   title: "Redaksi",
@@ -56,13 +57,15 @@ export default function RedaksiPage() {
           {TEAM.map((person) => (
             <div key={person.name} className="bg-brand-surfaceLowest p-6">
               {person.href ? (
-                <Link href={person.href}>
-                  <h3 className="font-headline text-lg font-bold text-brand-ink hover:text-brand-primary">
-                    {person.name}
+                <Link href={person.href} className="group inline-block">
+                  <h3 className="font-headline text-lg font-bold text-brand-ink group-hover:text-brand-primary">
+                    <VerifiedName name={person.name} size={17} />
                   </h3>
                 </Link>
               ) : (
-                <h3 className="font-headline text-lg font-bold text-brand-ink">{person.name}</h3>
+                <h3 className="font-headline text-lg font-bold text-brand-ink">
+                  <VerifiedName name={person.name} size={17} />
+                </h3>
               )}
               <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-brand-primary">
                 {person.role}

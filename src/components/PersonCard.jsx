@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import VerifiedName from "@/components/VerifiedBadge";
 
 export default function PersonCard({ person }) {
   return (
@@ -14,7 +15,7 @@ export default function PersonCard({ person }) {
         />
       </div>
       <h3 className="mt-3 font-headline text-sm font-bold text-brand-ink group-hover:text-brand-primary">
-        {person.name}
+        <VerifiedName name={person.name} size={14} className="justify-center" />
       </h3>
       <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-secondary">
         {person.role}

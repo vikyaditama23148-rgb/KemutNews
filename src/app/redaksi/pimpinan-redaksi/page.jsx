@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getArticlesByAuthorName } from "@/lib/data";
 import NewsCard from "@/components/NewsCard";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://kemut-news.vercel.app";
 const AUTHOR_NAME = "Viky Aditama";
@@ -59,8 +60,9 @@ export default async function PimpinanRedaksiPage() {
           <span className="inline-block bg-brand-primary px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
             Pimpinan Redaksi
           </span>
-          <h1 className="mt-3 font-headline text-[32px] font-black leading-tight text-brand-ink md:text-[42px]">
-            {AUTHOR_NAME}
+          <h1 className="mt-3 flex flex-wrap items-center gap-2 font-headline text-[32px] font-black leading-tight text-brand-ink md:text-[42px]">
+            <span>{AUTHOR_NAME}</span>
+            <VerifiedBadge size={26} />
           </h1>
           <p className="mt-3 max-w-xl text-[16px] italic leading-relaxed text-brand-secondary">
             Bertanggung jawab penuh atas arah editorial, standar jurnalistik, dan kualitas setiap

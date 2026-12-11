@@ -16,6 +16,7 @@ import {
   Award,
 } from "lucide-react";
 import { EDITOR_IN_CHIEF } from "@/lib/siteConfig";
+import VerifiedName from "@/components/VerifiedBadge";
 
 const COVERAGE_PILLARS = [
   { icon: Newspaper, label: "Kabar KEMUT", href: "/kategori/kabar-kemut" },
@@ -354,7 +355,7 @@ export default function HomeProfileSection({ featured }) {
                   href={EDITOR_IN_CHIEF.path}
                   className="text-sm font-bold text-white underline-offset-2 hover:text-brand-onPrimaryContainer hover:underline"
                 >
-                  {EDITOR_IN_CHIEF.name}
+                  <VerifiedName name={EDITOR_IN_CHIEF.name} size={15} />
                 </Link>
               </div>
               <div>

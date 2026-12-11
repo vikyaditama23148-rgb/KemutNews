@@ -29,6 +29,7 @@ import ArticleBody from "@/components/ArticleBody";
 import ArticleToc from "@/components/ArticleToc";
 import SidebarNewsletter from "@/components/SidebarNewsletter";
 import JsonLd from "@/components/JsonLd";
+import VerifiedName, { isVerifiedAuthor } from "@/components/VerifiedBadge";
 import { SITE_URL, SITE_NAME, LOGO_URL, SITE_LANGUAGE, EDITOR_IN_CHIEF } from "@/lib/siteConfig";
 
 export async function generateMetadata({ params }) {
@@ -77,7 +78,7 @@ export default async function ArticlePage({ params }) {
   const articleUrl = `${SITE_URL}/artikel/${article.slug}`;
   const authorName = article.author?.name || "Redaksi KEMUTNEWS";
   const authorRole = article.author?.role || "Kontributor";
-  const authorHref = authorName === EDITOR_IN_CHIEF.name ? EDITOR_IN_CHIEF.path : null;
+  const authorHref = isVerifiedAuthor(authorName) ? EDITOR_IN_CHIEF.path : null;
   const authorInitials = authorName
     .split(/\s+/)
     .filter(Boolean)
@@ -261,10 +262,10 @@ export default async function ArticlePage({ params }) {
                     <p className="text-xs font-bold text-brand-ink">
                       {authorHref ? (
                         <Link href={authorHref} className="hover:text-brand-primary hover:underline">
-                          {authorName}
+                          <VerifiedName name={authorName} size={14} />
                         </Link>
                       ) : (
-                        authorName
+                        <VerifiedName name={authorName} size={14} />
                       )}
                     </p>
                     <p className="text-[11px] text-brand-secondary">{authorRole}</p>
@@ -361,10 +362,12 @@ export default async function ArticlePage({ params }) {
                       href={authorHref}
                       className="font-bold text-brand-ink hover:text-brand-primary hover:underline"
                     >
-                      {authorName}
+                      <VerifiedName name={authorName} size={15} />
                     </Link>
                   ) : (
-                    <span className="font-bold text-brand-ink">{authorName}</span>
+                    <span className="font-bold text-brand-ink">
+                      <VerifiedName name={authorName} size={15} />
+                    </span>
                   )}
                 </p>
                 <p className="mt-0.5 text-xs text-brand-secondary/80">{authorRole}</p>

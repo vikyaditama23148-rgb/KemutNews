@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SITE_URL, SITE_NAME, EDITOR_IN_CHIEF } from "@/lib/siteConfig";
+import VerifiedName from "@/components/VerifiedBadge";
 
 export const metadata = {
   title: "Tentang Kami",
@@ -50,7 +51,7 @@ export default function TentangPage() {
           <strong>{SITE_NAME}</strong> adalah media informasi dan dokumentasi digital milik komunitas KEMUT yang menjadi sebuah brand
           pemberitaan yang dikelola oleh redaksi jurnalisme KEMUT News{" "}
           <Link href={EDITOR_IN_CHIEF.path} className="font-semibold text-brand-primary hover:underline">
-            {EDITOR_IN_CHIEF.name}
+            <VerifiedName name={EDITOR_IN_CHIEF.name} size={15} />
           </Link>{" "}
           ({EDITOR_IN_CHIEF.role}).
         </p>
@@ -66,7 +67,11 @@ export default function TentangPage() {
           </div>
           <div className="bg-brand-surfaceLowest p-4">
             <dt className="text-[11px] font-bold uppercase tracking-wide text-brand-secondary">{EDITOR_IN_CHIEF.role}</dt>
-            <dd className="mt-1 font-semibold text-brand-ink">{EDITOR_IN_CHIEF.name}</dd>
+            <dd className="mt-1 font-semibold text-brand-ink">
+              <Link href={EDITOR_IN_CHIEF.path} className="hover:text-brand-primary hover:underline">
+                <VerifiedName name={EDITOR_IN_CHIEF.name} size={15} />
+              </Link>
+            </dd>
           </div>
           <div className="bg-brand-surfaceLowest p-4">
             <dt className="text-[11px] font-bold uppercase tracking-wide text-brand-secondary">Situs resmi</dt>

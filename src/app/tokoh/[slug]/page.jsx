@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTokohBySlug } from "@/lib/data";
+import VerifiedName from "@/components/VerifiedBadge";
 
 // Selalu ambil data terbaru — jangan bekukan profil tokoh
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export default async function TokohDetailPage({ params }) {
             {person.role}
           </span>
           <h1 className="mt-3 font-headline text-[32px] font-black leading-tight text-brand-ink md:text-[42px]">
-            {person.name}
+            <VerifiedName name={person.name} size={24} />
           </h1>
           {person.short_description && (
             <p className="mt-3 max-w-xl text-[16px] italic leading-relaxed text-brand-secondary">

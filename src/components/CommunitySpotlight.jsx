@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { formatDate } from "@/lib/format";
+import VerifiedName from "@/components/VerifiedBadge";
 
 export default function CommunitySpotlight({ article }) {
   if (!article) return null;
@@ -37,7 +38,7 @@ export default function CommunitySpotlight({ article }) {
             {article.excerpt}
           </p>
           <p className="mt-4 text-[11px] font-bold uppercase tracking-wide text-brand-secondary">
-            {article.author?.name || "Redaksi KEMUTNEWS"} · {formatDate(article.published_at)}
+            <VerifiedName name={article.author?.name || "Redaksi KEMUTNEWS"} size={13} /> · {formatDate(article.published_at)}
           </p>
         </div>
       </Link>
