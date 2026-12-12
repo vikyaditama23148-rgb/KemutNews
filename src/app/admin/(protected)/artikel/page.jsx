@@ -4,8 +4,11 @@ import { Plus, Pencil } from "lucide-react";
 import { getAdminArticles } from "@/lib/admin/data";
 import { formatDate } from "@/lib/format";
 import DeleteArticleButton from "@/components/admin/DeleteArticleButton";
+import { EDITORIAL_STATUSES } from "@/lib/editorial/templates";
 
 export const metadata = { title: "Kelola Artikel" };
+
+const STATUS_MAP = Object.fromEntries(EDITORIAL_STATUSES.map((s) => [s.id, s]));
 
 export default async function AdminArticlesPage() {
   const articles = await getAdminArticles();
@@ -35,6 +38,7 @@ export default async function AdminArticlesPage() {
             <thead>
               <tr className="border-b border-cream-line bg-cream-soft text-left text-xs font-semibold uppercase tracking-wide text-stone">
                 <th className="px-5 py-3">Artikel</th>
+                <th className="hidden px-5 py-3 md:table-cell">Status</th>
                 <th className="hidden px-5 py-3 md:table-cell">Kategori</th>
                 <th className="hidden px-5 py-3 md:table-cell">Tanggal</th>
                 <th className="px-5 py-3 text-right">Aksi</th>
@@ -66,6 +70,16 @@ export default async function AdminArticlesPage() {
                         </div>
                       </div>
                     </div>
+                  </td>
+                  <td className="hidden px-5 py-3 md:table-cell">
+                    {(() => {
+                      const st = STATUS_MAP[a.editorial_status] || STATUS_MAP.published;
+                      return (
+                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${st.color}`}>
+                          {st.label}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="hidden px-5 py-3 text-stone md:table-cell">
                     {a.categories?.name || "-"}

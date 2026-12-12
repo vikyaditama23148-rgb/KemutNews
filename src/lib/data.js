@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
+import { hydrateArticleEditorialData } from "./editorial/articleCodec";
 import {
   articles as mockArticles,
   categories as mockCategories,
@@ -10,13 +11,35 @@ import {
 
 const CATEGORY_MAP = Object.fromEntries(mockCategories.map((c) => [c.slug, c]));
 
+function isPublicArticleVisible(article) {
+  if (!article) return false;
+  const st = article.editorial_status;
+  if (st && st !== "published" && st !== "scheduled") return false;
+  if (st === "scheduled") {
+    if (!article.scheduled_at) return false;
+    return new Date(article.scheduled_at).getTime() <= Date.now();
+  }
+  return true;
+}
+
 function normalizeMockArticle(a) {
   return {
     slug: a.slug,
     title: a.title,
+    subheadline: a.subheadline || "",
     excerpt: a.excerpt,
     content: a.content,
     cover_image_url: a.cover_image_url,
+    image_caption: a.image_caption || "",
+    image_credit: a.image_credit || "",
+    tags: a.tags || [],
+    seo_title: a.seo_title || "",
+    meta_description: a.meta_description || "",
+    canonical_url: a.canonical_url || "",
+    editorial_status: "published",
+    sources: a.sources || [],
+    update_history: a.update_history || [],
+    blocks: a.blocks || [],
     category: CATEGORY_MAP[a.category_slug] || null,
     author: a.author,
     reading_time_minutes: a.reading_time_minutes,
@@ -24,16 +47,32 @@ function normalizeMockArticle(a) {
     is_breaking: a.is_breaking,
     view_count: a.view_count,
     published_at: a.published_at,
+    updated_at: a.updated_at || null,
   };
 }
 
 function normalizeDbArticle(row) {
+  const hydrated = hydrateArticleEditorialData(row) || {};
   return {
     slug: row.slug,
     title: row.title,
+    subheadline: hydrated.subheadline || "",
     excerpt: row.excerpt,
-    content: row.content,
+    content: hydrated.cleanContent ?? row.content,
     cover_image_url: row.cover_image_url,
+    image_caption: hydrated.image_caption || "",
+    image_credit: hydrated.image_credit || "",
+    tags: hydrated.tags || [],
+    seo_title: hydrated.seo_title || "",
+    meta_description: hydrated.meta_description || "",
+    canonical_url: hydrated.canonical_url || "",
+    editorial_status: hydrated.editorial_status || "published",
+    template_key: hydrated.template_key || "",
+    sources: hydrated.sources || [],
+    update_history: hydrated.update_history || [],
+    scheduled_at: hydrated.scheduled_at || null,
+    updated_at: hydrated.updated_at || null,
+    blocks: hydrated.blocks || [],
     category: row.categories
       ? { slug: row.categories.slug, name: row.categories.name }
       : null,
@@ -48,12 +87,30 @@ function normalizeDbArticle(row) {
   };
 }
 
-const ARTICLE_SELECT = `
+const ARTICLE_SELECT_CORE = `
   slug, title, excerpt, content, cover_image_url, reading_time_minutes,
   is_featured, is_breaking, view_count, published_at,
   categories ( slug, name ),
   authors ( name, role, avatar_url )
 `;
+
+const ARTICLE_SELECT_EXT = `
+  slug, title, subheadline, excerpt, content, cover_image_url, image_caption, image_credit,
+  reading_time_minutes, is_featured, is_breaking, view_count, published_at, updated_at,
+  tags, seo_title, meta_description, canonical_url, editorial_status, template_key,
+  blocks, sources, update_history, scheduled_at,
+  categories ( slug, name ),
+  authors ( name, role, avatar_url )
+`;
+
+async function queryArticlesWithFallback(runQuery) {
+  const extRes = await runQuery(ARTICLE_SELECT_EXT);
+  if (!extRes.error) return extRes;
+  if (/column|schema cache/i.test(extRes.error.message || "")) {
+    return await runQuery(ARTICLE_SELECT_CORE);
+  }
+  return extRes;
+}
 
 // ---------------------------------------------------------------------
 // ARTICLES
@@ -73,18 +130,22 @@ export async function getHomepageFeed() {
     };
   }
 
-  const { data, error } = await supabase
-    .from("articles")
-    .select(ARTICLE_SELECT)
-    .order("published_at", { ascending: false })
-    .limit(24);
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .order("published_at", { ascending: false })
+      .limit(30)
+  );
 
   if (error) console.error("[KEMUTNEWS] getHomepageFeed error:", error);
   if (error || !data || data.length === 0) {
     return getHomepageFeed.__fallback();
   }
 
-  const normalized = data.map(normalizeDbArticle);
+  const normalized = data.map(normalizeDbArticle).filter(isPublicArticleVisible);
+  if (normalized.length === 0) return getHomepageFeed.__fallback();
+
   return {
     featured: normalized.find((a) => a.is_featured) || normalized[0],
     supporting: normalized.filter((a) => !a.is_featured).slice(0, 3),
@@ -112,17 +173,21 @@ export async function getArticleBySlug(slug) {
     const found = mockArticles.find((a) => a.slug === slug);
     return found ? normalizeMockArticle(found) : null;
   }
-  const { data, error } = await supabase
-    .from("articles")
-    .select(ARTICLE_SELECT)
-    .eq("slug", slug)
-    .single();
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .eq("slug", slug)
+      .single()
+  );
   if (error) console.error("[KEMUTNEWS] getArticleBySlug error:", error);
   if (error || !data) {
     const found = mockArticles.find((a) => a.slug === slug);
     return found ? normalizeMockArticle(found) : null;
   }
-  return normalizeDbArticle(data);
+  const normalized = normalizeDbArticle(data);
+  if (!isPublicArticleVisible(normalized)) return null;
+  return normalized;
 }
 
 export async function getArticlesByCategory(categorySlug) {
@@ -131,16 +196,19 @@ export async function getArticlesByCategory(categorySlug) {
       .filter((a) => a.category_slug === categorySlug)
       .map(normalizeMockArticle);
   }
-  const { data, error } = await supabase
-    .from("articles")
-    .select(ARTICLE_SELECT)
-    .order("published_at", { ascending: false });
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .order("published_at", { ascending: false })
+  );
   if (error) console.error("[KEMUTNEWS] getArticlesByCategory error:", error);
   if (error || !data) {
     return mockArticles.filter((a) => a.category_slug === categorySlug).map(normalizeMockArticle);
   }
   return data
     .map(normalizeDbArticle)
+    .filter(isPublicArticleVisible)
     .filter((a) => a.category && a.category.slug === categorySlug);
 }
 
@@ -158,11 +226,13 @@ export async function searchArticles(query) {
       .map(normalizeMockArticle);
   }
 
-  const { data, error } = await supabase
-    .from("articles")
-    .select(ARTICLE_SELECT)
-    .or(`title.ilike.%${q}%,excerpt.ilike.%${q}%`)
-    .order("published_at", { ascending: false });
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .or(`title.ilike.%${q}%,excerpt.ilike.%${q}%`)
+      .order("published_at", { ascending: false })
+  );
 
   if (error) console.error("[KEMUTNEWS] searchArticles error:", error);
   if (error || !data) {
@@ -170,7 +240,7 @@ export async function searchArticles(query) {
       .filter((a) => a.title.toLowerCase().includes(q) || a.excerpt.toLowerCase().includes(q))
       .map(normalizeMockArticle);
   }
-  return data.map(normalizeDbArticle);
+  return data.map(normalizeDbArticle).filter(isPublicArticleVisible);
 }
 
 export async function getRelatedArticles(categorySlug, excludeSlug, limit = 3) {
@@ -317,16 +387,21 @@ export async function getAllArticlesForSitemap() {
   if (!isSupabaseConfigured) {
     return mockArticles.map((a) => ({ slug: a.slug, published_at: a.published_at }));
   }
-  const { data, error } = await supabase
-    .from("articles")
-    .select("slug, published_at")
-    .order("published_at", { ascending: false });
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .order("published_at", { ascending: false })
+  );
 
   if (error) {
     console.error("[KEMUTNEWS] getAllArticlesForSitemap error:", error);
     return [];
   }
-  return data || [];
+  return (data || [])
+    .map(normalizeDbArticle)
+    .filter(isPublicArticleVisible)
+    .map((a) => ({ slug: a.slug, published_at: a.updated_at || a.published_at }));
 }
 // ---------------------------------------------------------------------
 // ARTIKEL PER PENULIS (untuk halaman profil pribadi)
@@ -339,10 +414,12 @@ export async function getArticlesByAuthorName(authorName) {
       .map(normalizeMockArticle);
   }
 
-  const { data, error } = await supabase
-    .from("articles")
-    .select(ARTICLE_SELECT)
-    .order("published_at", { ascending: false });
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .order("published_at", { ascending: false })
+  );
 
   if (error) {
     console.error("[KEMUTNEWS] getArticlesByAuthorName error:", error);
@@ -351,5 +428,43 @@ export async function getArticlesByAuthorName(authorName) {
 
   return (data || [])
     .map(normalizeDbArticle)
+    .filter(isPublicArticleVisible)
     .filter((a) => a.author?.name === authorName);
+}
+
+export async function getRecentNewsForNewsSitemap() {
+  const twoDaysAgoIso = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  if (!isSupabaseConfigured) {
+    return mockArticles
+      .filter((a) => a.published_at >= twoDaysAgoIso)
+      .map(normalizeMockArticle);
+  }
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .gte("published_at", twoDaysAgoIso)
+      .order("published_at", { ascending: false })
+      .limit(100)
+  );
+  if (error || !data) return [];
+  return data.map(normalizeDbArticle).filter(isPublicArticleVisible);
+}
+
+export async function getLatestArticlesForRss(limit = 30) {
+  if (!isSupabaseConfigured) {
+    return [...mockArticles]
+      .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
+      .slice(0, limit)
+      .map(normalizeMockArticle);
+  }
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .order("published_at", { ascending: false })
+      .limit(limit)
+  );
+  if (error || !data) return [];
+  return data.map(normalizeDbArticle).filter(isPublicArticleVisible);
 }

@@ -9,6 +9,8 @@ import {
   Quote,
   MessageCircle,
   TrendingUp,
+  BookOpen,
+  History,
 } from "lucide-react";
 import {
   getArticleBySlug,
@@ -19,6 +21,8 @@ import {
 } from "@/lib/data";
 import { formatDate, formatDateLong, formatReadingTime } from "@/lib/format";
 import { extractArticleHeadings } from "@/lib/headings";
+import { extractArticleHeadingsFromBlocks } from "@/lib/editorial/articleCodec";
+import { sanitizeUrl } from "@/lib/editorial/blockSchema";
 import ShareBar from "@/components/ShareBar";
 import CommentForm from "@/components/CommentForm";
 import CommentList from "@/components/CommentList";
@@ -26,6 +30,7 @@ import ViewTracker from "@/components/ViewTracker";
 import LiveViewCount from "@/components/LiveViewCount";
 import ArticleReactions from "@/components/ArticleReactions";
 import ArticleBody from "@/components/ArticleBody";
+import BlockRenderer from "@/components/editorial/BlockRenderer";
 import ArticleToc from "@/components/ArticleToc";
 import SidebarNewsletter from "@/components/SidebarNewsletter";
 import JsonLd from "@/components/JsonLd";
@@ -37,25 +42,30 @@ export async function generateMetadata({ params }) {
   if (!article) return {};
 
   const url = `/artikel/${article.slug}`;
+  const seoTitle = article.seo_title || article.title;
+  const metaDesc = article.meta_description || article.excerpt;
+  const canonical = article.canonical_url || url;
 
   return {
-    title: article.title,
-    description: article.excerpt,
-    alternates: { canonical: url },
+    title: seoTitle,
+    description: metaDesc,
+    alternates: { canonical },
     openGraph: {
-      title: article.title,
-      description: article.excerpt,
+      title: seoTitle,
+      description: metaDesc,
       url,
       type: "article",
       publishedTime: article.published_at,
+      ...(article.updated_at ? { modifiedTime: article.updated_at } : {}),
       authors: article.author?.name ? [article.author.name] : undefined,
+      tags: Array.isArray(article.tags) && article.tags.length > 0 ? article.tags : undefined,
       images: article.cover_image_url ? [{ url: article.cover_image_url }] : undefined,
       siteName: "KEMUTNEWS",
     },
     twitter: {
       card: "summary_large_image",
-      title: article.title,
-      description: article.excerpt,
+      title: seoTitle,
+      description: metaDesc,
       images: article.cover_image_url ? [article.cover_image_url] : undefined,
     },
   };
@@ -94,9 +104,12 @@ export default async function ArticlePage({ params }) {
         "@id": `${articleUrl}#article`,
         mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
         headline: article.title,
-        description: article.excerpt,
+        ...(article.subheadline ? { alternativeHeadline: article.subheadline } : {}),
+        description: article.meta_description || article.excerpt,
         inLanguage: SITE_LANGUAGE,
         datePublished: article.published_at,
+        ...(article.updated_at ? { dateModified: article.updated_at } : {}),
+        ...(Array.isArray(article.tags) && article.tags.length > 0 ? { keywords: article.tags.join(", ") } : {}),
         ...(article.cover_image_url ? { image: [article.cover_image_url] } : {}),
         ...(article.category?.name ? { articleSection: article.category.name } : {}),
         author: article.author?.name
@@ -140,8 +153,12 @@ export default async function ArticlePage({ params }) {
     ],
   };
 
-  // Ekstrak heading untuk Daftar Isi; gunakan bagian halaman jika artikel tanpa subjudul
-  const extractedHeadings = extractArticleHeadings(article.content);
+  // Ekstrak heading untuk Daftar Isi (mendukung blok dinamis maupun Markdown lama)
+  const hasStructuredBlocks =
+    Array.isArray(article.blocks) && article.blocks.some((b) => b?.settings?.visible !== false);
+  const extractedHeadings = hasStructuredBlocks
+    ? extractArticleHeadingsFromBlocks(article.blocks)
+    : extractArticleHeadings(article.content);
   const tocItems =
     extractedHeadings.length > 0
       ? extractedHeadings
@@ -199,33 +216,42 @@ export default async function ArticlePage({ params }) {
           <div className="min-w-0 lg:col-span-2">
             {/* Featured Image */}
             {article.cover_image_url && (
-              <div className="relative mb-6 overflow-hidden rounded-2xl bg-brand-night shadow-md">
-                {/* Latar blur halus agar foto potret tetap tampil utuh & estetis */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={article.cover_image_url}
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl"
-                />
-                <div className="relative z-10 flex w-full items-center justify-center">
+              <figure className="mb-6">
+                <div className="relative overflow-hidden rounded-2xl bg-brand-night shadow-md">
+                  {/* Latar blur halus agar foto potret tetap tampil utuh & estetis */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={article.cover_image_url}
-                    alt={article.title}
-                    className="h-auto max-h-[560px] w-full object-contain"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+                  <div className="relative z-10 flex w-full items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={article.cover_image_url}
+                      alt={article.title}
+                      className="h-auto max-h-[560px] w-full object-contain"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+                  </div>
+                  {article.category && (
+                    <Link
+                      href={`/kategori/${article.category.slug}`}
+                      className="absolute left-4 top-4 z-20 rounded-full bg-brand-surfaceLowest/95 px-4 py-1.5 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur transition hover:text-brand-primary sm:left-6 sm:top-6"
+                    >
+                      {article.category.name}
+                    </Link>
+                  )}
                 </div>
-                {article.category && (
-                  <Link
-                    href={`/kategori/${article.category.slug}`}
-                    className="absolute left-4 top-4 z-20 rounded-full bg-brand-surfaceLowest/95 px-4 py-1.5 text-[11px] font-bold text-brand-ink shadow-sm backdrop-blur transition hover:text-brand-primary sm:left-6 sm:top-6"
-                  >
-                    {article.category.name}
-                  </Link>
+                {(article.image_caption || article.image_credit) && (
+                  <figcaption className="mt-2 text-center text-xs text-brand-secondary">
+                    {article.image_caption && <span className="italic">{article.image_caption}</span>}
+                    {article.image_caption && article.image_credit && <span> · </span>}
+                    {article.image_credit && <span className="font-semibold">Foto: {article.image_credit}</span>}
+                  </figcaption>
                 )}
-              </div>
+              </figure>
             )}
 
             {/* Article Header */}
@@ -287,10 +313,15 @@ export default async function ArticlePage({ params }) {
                 <ShareBar title={article.title} excerpt={article.excerpt} />
               </div>
 
-              {/* Title */}
-              <h1 className="mb-4 font-headline text-2xl font-black leading-tight tracking-tight text-brand-ink sm:text-3xl md:text-4xl">
+              {/* Title & Subheadline */}
+              <h1 className="mb-3 font-headline text-2xl font-black leading-tight tracking-tight text-brand-ink sm:text-3xl md:text-4xl">
                 {article.title}
               </h1>
+              {article.subheadline && (
+                <p className="mb-4 text-base font-semibold leading-snug text-brand-primary sm:text-lg">
+                  {article.subheadline}
+                </p>
+              )}
 
               {/* Excerpt */}
               {article.excerpt && (
@@ -298,12 +329,73 @@ export default async function ArticlePage({ params }) {
                   {article.excerpt}
                 </p>
               )}
+              {article.updated_at && (
+                <p className="mt-2.5 text-[11px] text-brand-secondary/80">
+                  Diperbarui: {formatDateLong(article.updated_at)}
+                </p>
+              )}
             </header>
 
-            {/* Article Body */}
+            {/* Article Body: Structured Blocks or Legacy Markdown */}
             <div id="isi-berita" className="scroll-mt-28">
-              <ArticleBody content={article.content} />
+              {hasStructuredBlocks ? (
+                <BlockRenderer blocks={article.blocks} />
+              ) : (
+                <ArticleBody content={article.content} />
+              )}
             </div>
+
+            {/* Sources & References */}
+            {Array.isArray(article.sources) && article.sources.length > 0 && (
+              <section className="mt-8 rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLow/60 p-5">
+                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-ink">
+                  <BookOpen size={14} className="text-brand-primary" />
+                  <span>Sumber &amp; Referensi</span>
+                </div>
+                <ul className="space-y-2 text-xs sm:text-sm">
+                  {article.sources.filter((s) => s?.label?.trim()).map((s, idx) => {
+                    const href = sanitizeUrl(s.url);
+                    return (
+                      <li key={idx} className="flex items-start gap-2 text-brand-ink/85">
+                        <span className="font-bold text-brand-primary">[{idx + 1}]</span>
+                        <div>
+                          {href ? (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-brand-primary hover:underline"
+                            >
+                              {s.label}
+                            </a>
+                          ) : (
+                            <span className="font-semibold text-brand-ink">{s.label}</span>
+                          )}
+                          {s.note && <span className="text-brand-secondary"> — {s.note}</span>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
+            {/* Update / Correction Disclosure */}
+            {Array.isArray(article.update_history) && article.update_history.length > 0 && (
+              <section className="mt-6 rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-4 text-xs">
+                <div className="mb-2 flex items-center gap-1.5 font-bold text-brand-ink">
+                  <History size={13} className="text-brand-primary" />
+                  <span>Riwayat Pembaruan &amp; Koreksi</span>
+                </div>
+                <ul className="space-y-1 text-brand-secondary">
+                  {article.update_history.filter((u) => u?.note?.trim()).map((u, idx) => (
+                    <li key={idx}>
+                      <strong className="text-brand-ink">{u.date}:</strong> {u.note}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {/* Reactions */}
             <div id="reaksi-pembaca" className="mt-8 scroll-mt-28">
@@ -322,18 +414,32 @@ export default async function ArticlePage({ params }) {
                     {article.category.name}
                   </Link>
                 )}
-                <Link
-                  href="/"
-                  className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
-                >
-                  KEMUTNEWS
-                </Link>
-                <Link
-                  href="/cari"
-                  className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
-                >
-                  Berita Komunitas
-                </Link>
+                {Array.isArray(article.tags) && article.tags.length > 0 ? (
+                  article.tags.map((tag) => (
+                    <Link
+                      key={tag}
+                      href={`/cari?q=${encodeURIComponent(tag)}`}
+                      className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                    >
+                      {tag}
+                    </Link>
+                  ))
+                ) : (
+                  <>
+                    <Link
+                      href="/"
+                      className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                    >
+                      KEMUTNEWS
+                    </Link>
+                    <Link
+                      href="/cari"
+                      className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                    >
+                      Berita Komunitas
+                    </Link>
+                  </>
+                )}
               </div>
 
               <ShareBar title={article.title} excerpt={article.excerpt} showLabel />

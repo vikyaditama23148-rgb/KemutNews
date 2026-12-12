@@ -2,12 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Newspaper, Users, Video, Image as ImageIcon, CalendarDays, MessageCircle, Tag, ExternalLink } from "lucide-react";
+import {
+  LayoutDashboard,
+  Newspaper,
+  Users,
+  Video,
+  Image as ImageIcon,
+  CalendarDays,
+  MessageCircle,
+  Tag,
+  ExternalLink,
+  LayoutTemplate,
+  GitPullRequest,
+  FolderOpen,
+  BarChart3,
+} from "lucide-react";
 import LogoutButton from "./LogoutButton";
 
 const NAV = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Artikel", href: "/admin/artikel", icon: Newspaper },
+  { label: "Alur Editorial", href: "/admin/editorial", icon: GitPullRequest },
+  { label: "Template Artikel", href: "/admin/template", icon: LayoutTemplate },
+  { label: "Media Library", href: "/admin/media", icon: FolderOpen },
+  { label: "Analitik & SEO", href: "/admin/analitik", icon: BarChart3 },
   { label: "Kategori", href: "/admin/kategori", icon: Tag },
   { label: "Tokoh KEMUT", href: "/admin/tokoh", icon: Users },
   { label: "Video", href: "/admin/video", icon: Video },

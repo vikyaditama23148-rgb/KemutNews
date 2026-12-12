@@ -35,8 +35,19 @@ async function resolveAuthorId(supabase, authorName) {
   return created.id;
 }
 
+function parseEditorialPayload(formData) {
+  const raw = formData.get("editorial_payload")?.toString();
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 function buildArticlePayload(formData) {
-  return {
+  const editorial = parseEditorialPayload(formData);
+  const core = {
     title: formData.get("title")?.toString().trim(),
     excerpt: formData.get("excerpt")?.toString().trim(),
     content: formData.get("content")?.toString().trim(),
@@ -46,6 +57,66 @@ function buildArticlePayload(formData) {
     is_featured: formData.get("is_featured") === "on",
     is_breaking: formData.get("is_breaking") === "on",
   };
+
+  if (!editorial) {
+    return { core, extended: null, editorialStatus: "published" };
+  }
+
+  const editorialStatus = editorial.editorial_status || "published";
+  const extended = {
+    ...core,
+    subheadline: editorial.subheadline || null,
+    tags: Array.isArray(editorial.tags) ? editorial.tags : [],
+    image_caption: editorial.image_caption || null,
+    image_credit: editorial.image_credit || null,
+    seo_title: editorial.seo_title || null,
+    meta_description: editorial.meta_description || null,
+    canonical_url: editorial.canonical_url || null,
+    editorial_status: editorialStatus,
+    template_key: editorial.template_key || null,
+    blocks: Array.isArray(editorial.blocks) ? editorial.blocks : [],
+    sources: Array.isArray(editorial.sources) ? editorial.sources : [],
+    checklist: editorial.checklist || {},
+    update_history: Array.isArray(editorial.update_history) ? editorial.update_history : [],
+    scheduled_at: editorial.scheduled_at || null,
+    updated_at: new Date().toISOString(),
+  };
+
+  return { core, extended, editorialStatus };
+}
+
+async function recordEditorialAudit(supabase, { articleId, title, subheadline, excerpt, content, blocks, editorialStatus, userEmail, reviewNote }) {
+  if (!articleId) return;
+  try {
+    const { count } = await supabase
+      .from("article_revisions")
+      .select("id", { count: "exact", head: true })
+      .eq("article_id", articleId);
+
+    await supabase.from("article_revisions").insert({
+      article_id: articleId,
+      version_number: (count || 0) + 1,
+      title,
+      subheadline: subheadline || null,
+      excerpt: excerpt || "",
+      content: content || "",
+      blocks: Array.isArray(blocks) ? blocks : [],
+      editorial_status: editorialStatus,
+      editor_email: userEmail || null,
+      change_note: reviewNote || null,
+    });
+
+    if (reviewNote) {
+      await supabase.from("editorial_reviews").insert({
+        article_id: articleId,
+        to_status: editorialStatus,
+        reviewer_email: userEmail || null,
+        notes: reviewNote,
+      });
+    }
+  } catch {
+    // Graceful no-op if migration tables haven't been created yet
+  }
 }
 
 export async function createArticleAction(formData) {
@@ -56,40 +127,82 @@ export async function createArticleAction(formData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
-  const payload = buildArticlePayload(formData);
+  const { core, extended, editorialStatus } = buildArticlePayload(formData);
   const authorId = await resolveAuthorId(supabase, formData.get("author_name")?.toString());
+  const reviewNote = formData.get("review_note")?.toString().trim() || "";
 
-  let slug = slugify(formData.get("slug")?.toString() || payload.title || "");
+  let slug = slugify(formData.get("slug")?.toString() || core.title || "");
   if (!slug) slug = `artikel-${Date.now()}`;
 
-  const { error } = await supabase.from("articles").insert({
-    ...payload,
-    slug,
-    author_id: authorId,
-    view_count: 0,
-    published_at: new Date().toISOString(),
-  });
+  const nowIso = new Date().toISOString();
+  let inserted = null;
+  let error = null;
+
+  if (extended) {
+    const res = await supabase
+      .from("articles")
+      .insert({
+        ...extended,
+        slug,
+        author_id: authorId,
+        view_count: 0,
+        published_at: nowIso,
+      })
+      .select("id")
+      .single();
+    inserted = res.data;
+    error = res.error;
+  }
+
+  // Fallback to core columns if extended migration hasn't been applied
+  if (!extended || (error && /column|schema cache/i.test(error.message || ""))) {
+    const fallbackRes = await supabase
+      .from("articles")
+      .insert({
+        ...core,
+        slug,
+        author_id: authorId,
+        view_count: 0,
+        published_at: nowIso,
+      })
+      .select("id")
+      .single();
+    inserted = fallbackRes.data;
+    error = fallbackRes.error;
+  }
 
   if (error) {
     redirect(`/admin/artikel/baru?error=${encodeURIComponent(error.message)}`);
   }
 
-  // Kirim notifikasi push ke perangkat yang berlangganan.
-  // Sengaja dibungkus try/catch: kalau pengiriman notifikasi gagal karena
-  // alasan apa pun, publikasi artikel TETAP dianggap berhasil.
-  try {
-    const { sendPushToAll } = await import("@/lib/actions/sendPush");
-    await sendPushToAll({
-      title: "Kabar Terbaru KEMUTNEWS",
-      body: payload.title,
-      url: `/artikel/${slug}`,
-      image: payload.cover_image_url || undefined,
-    });
-  } catch (pushError) {
-    console.error("[KEMUTNEWS] Gagal mengirim notifikasi push:", pushError);
+  await recordEditorialAudit(supabase, {
+    articleId: inserted?.id,
+    title: core.title,
+    subheadline: extended?.subheadline,
+    excerpt: core.excerpt,
+    content: core.content,
+    blocks: extended?.blocks,
+    editorialStatus,
+    userEmail: user.email,
+    reviewNote,
+  });
+
+  if (editorialStatus === "published") {
+    try {
+      const { sendPushToAll } = await import("@/lib/actions/sendPush");
+      await sendPushToAll({
+        title: "Kabar Terbaru KEMUTNEWS",
+        body: core.title,
+        url: `/artikel/${slug}`,
+        image: core.cover_image_url || undefined,
+      });
+    } catch (pushError) {
+      console.error("[KEMUTNEWS] Gagal mengirim notifikasi push:", pushError);
+    }
   }
 
   revalidatePath("/admin/artikel");
+  revalidatePath("/admin/editorial");
   revalidatePath("/");
   redirect("/admin/artikel");
 }
@@ -102,20 +215,46 @@ export async function updateArticleAction(id, formData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
-  const payload = buildArticlePayload(formData);
+  const { core, extended, editorialStatus } = buildArticlePayload(formData);
   const authorId = await resolveAuthorId(supabase, formData.get("author_name")?.toString());
-  const slug = slugify(formData.get("slug")?.toString() || payload.title || "");
+  const slug = slugify(formData.get("slug")?.toString() || core.title || "");
+  const reviewNote = formData.get("review_note")?.toString().trim() || "";
 
-  const { error } = await supabase
-    .from("articles")
-    .update({ ...payload, slug, author_id: authorId })
-    .eq("id", id);
+  let error = null;
+  if (extended) {
+    const res = await supabase
+      .from("articles")
+      .update({ ...extended, slug, author_id: authorId })
+      .eq("id", id);
+    error = res.error;
+  }
+
+  if (!extended || (error && /column|schema cache/i.test(error.message || ""))) {
+    const fallbackRes = await supabase
+      .from("articles")
+      .update({ ...core, slug, author_id: authorId })
+      .eq("id", id);
+    error = fallbackRes.error;
+  }
 
   if (error) {
     redirect(`/admin/artikel/${id}?error=${encodeURIComponent(error.message)}`);
   }
 
+  await recordEditorialAudit(supabase, {
+    articleId: id,
+    title: core.title,
+    subheadline: extended?.subheadline,
+    excerpt: core.excerpt,
+    content: core.content,
+    blocks: extended?.blocks,
+    editorialStatus,
+    userEmail: user.email,
+    reviewNote,
+  });
+
   revalidatePath("/admin/artikel");
+  revalidatePath("/admin/editorial");
   revalidatePath(`/artikel/${slug}`);
   revalidatePath("/");
   redirect("/admin/artikel");
@@ -584,4 +723,72 @@ export async function deleteCategoryAction(id) {
 
   revalidatePath("/admin/kategori");
   revalidatePath("/");
+}
+
+// ---------------------------------------------------------------------
+// EDITORIAL TEMPLATES (KEMUT NEWS 2.0)
+// ---------------------------------------------------------------------
+
+export async function saveTemplateAction(formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const name = formData.get("name")?.toString().trim();
+  const key = slugify(formData.get("key")?.toString() || name || "");
+  const description = formData.get("description")?.toString().trim() || "";
+  const recommended_length = formData.get("recommended_length")?.toString().trim() || "500–800 kata";
+  const category_slug = formData.get("category_slug")?.toString().trim() || null;
+
+  let blocks = [];
+  try {
+    blocks = JSON.parse(formData.get("blocks")?.toString() || "[]");
+  } catch {
+    blocks = [];
+  }
+
+  if (!name || !key) {
+    return { error: "Nama dan kunci template wajib diisi." };
+  }
+
+  const { error } = await supabase
+    .from("article_templates")
+    .upsert(
+      {
+        key,
+        name,
+        description,
+        category_slug,
+        recommended_length,
+        blocks,
+        is_system: false,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    );
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/admin/template");
+  revalidatePath("/admin/artikel/baru");
+  return { ok: true };
+}
+
+export async function deleteTemplateAction(id) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const { error } = await supabase.from("article_templates").delete().eq("id", id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/template");
+  revalidatePath("/admin/artikel/baru");
+  return { ok: true };
 }
