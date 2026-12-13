@@ -112,7 +112,7 @@ export default async function ArticlePage({ params }) {
     jsonLdAuthors.push({
       "@type": "Person",
       name: article.author.name,
-      ...(articleRole ? { jobTitle: authorRole } : {}),
+      ...(authorRole ? { jobTitle: authorRole } : {}),
       ...(article.author.name === EDITOR_IN_CHIEF.name
         ? { url: `${SITE_URL}${EDITOR_IN_CHIEF.path}` }
         : {}),
