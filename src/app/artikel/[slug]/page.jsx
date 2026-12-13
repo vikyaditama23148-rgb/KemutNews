@@ -518,16 +518,16 @@ export default async function ArticlePage({ params }) {
 
             {/* 3. Artikel Terkait */}
             {sidebarRelated.length > 0 && (
-              <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
+              <div className="rounded-2xl border border-[#d6def2] bg-[#eef2fb] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:bg-brand-surfaceLowest">
                 <h3 className="mb-5 font-headline text-base font-bold text-brand-ink">
                   Artikel Terkait
                 </h3>
-                <div className="space-y-5">
+                <div className="space-y-4">
                   {sidebarRelated.map((item) => (
                     <Link
                       key={item.slug}
                       href={`/artikel/${item.slug}`}
-                      className="group flex gap-3.5"
+                      className="group -mx-2 flex gap-3.5 rounded-xl p-2 transition hover:bg-white/75 dark:hover:bg-white/5"
                     >
                       <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-brand-surfaceContainer">
                         {item.cover_image_url && (
@@ -560,7 +560,7 @@ export default async function ArticlePage({ params }) {
 
             {/* 4. Paling Dibaca */}
             {mostRead && mostRead.length > 0 && (
-              <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
+              <div className="rounded-2xl border border-[#d6def2] bg-[#eef2fb] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:bg-brand-surfaceLowest">
                 <div className="mb-5 flex items-center gap-2">
                   <TrendingUp size={16} className="text-brand-primary" />
                   <h3 className="font-headline text-base font-bold text-brand-ink">
@@ -591,7 +591,7 @@ export default async function ArticlePage({ params }) {
             <SidebarNewsletter />
 
             {/* 6. Editorial Quote Box */}
-            <div className="relative rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLow/70 p-6">
+            <div className="relative rounded-2xl border border-brand-primary/25 border-l-4 border-l-brand-primary bg-[#fdf2f2] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:border-l-brand-primary dark:bg-brand-surfaceLow">
               <Quote
                 size={26}
                 className="pointer-events-none absolute left-4 top-4 text-brand-primary/15"

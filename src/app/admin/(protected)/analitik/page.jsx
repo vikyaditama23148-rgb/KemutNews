@@ -18,24 +18,24 @@ export default async function AdminAnalyticsPage() {
 
       {/* Real Database Metrics */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-cream-line bg-white p-5">
+        <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5">
           <Newspaper size={18} className="text-gold-deep" />
           <p className="mt-3 font-display text-3xl font-bold text-ink">{stats.totalArticles}</p>
           <p className="mt-1 text-xs font-semibold uppercase text-stone">Total Artikel</p>
         </div>
-        <div className="rounded-2xl border border-cream-line bg-white p-5">
+        <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5">
           <Eye size={18} className="text-gold-deep" />
           <p className="mt-3 font-display text-3xl font-bold text-ink">
             {stats.totalViews.toLocaleString("id-ID")}
           </p>
           <p className="mt-1 text-xs font-semibold uppercase text-stone">Total Pembacaan</p>
         </div>
-        <div className="rounded-2xl border border-cream-line bg-white p-5">
+        <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5">
           <MessageCircle size={18} className="text-gold-deep" />
           <p className="mt-3 font-display text-3xl font-bold text-ink">{stats.totalComments}</p>
           <p className="mt-1 text-xs font-semibold uppercase text-stone">Total Komentar</p>
         </div>
-        <div className="rounded-2xl border border-cream-line bg-white p-5">
+        <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5">
           <Heart size={18} className="text-gold-deep" />
           <p className="mt-3 font-display text-3xl font-bold text-ink">{stats.totalReactions}</p>
           <p className="mt-1 text-xs font-semibold uppercase text-stone">Total Reaksi</p>
@@ -43,7 +43,7 @@ export default async function AdminAnalyticsPage() {
       </div>
 
       {/* Honest External Analytics Status */}
-      <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-xs text-amber-900">
+      <div className="flex items-start gap-3 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-5 text-xs text-amber-900 dark:text-amber-200">
         <Info size={16} className="mt-0.5 shrink-0" />
         <div>
           <p className="font-bold">Metrik Pengunjung Unik &amp; Sumber Trafik Eksternal Belum Tersedia</p>
@@ -55,7 +55,7 @@ export default async function AdminAnalyticsPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Top Articles */}
-        <div className="rounded-2xl border border-cream-line bg-white p-6">
+        <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6">
           <h2 className="mb-4 font-display text-lg font-bold text-ink">Artikel Paling Banyak Dibaca</h2>
           <ol className="divide-y divide-cream-line text-sm">
             {stats.topArticles.map((a, idx) => (
@@ -78,7 +78,7 @@ export default async function AdminAnalyticsPage() {
 
         {/* Category Performance & SEO Endpoints */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-cream-line bg-white p-6">
+          <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6">
             <h2 className="mb-4 font-display text-lg font-bold text-ink">Performa per Kategori</h2>
             <div className="space-y-3">
               {stats.categoryStats.map((c) => (
@@ -94,7 +94,7 @@ export default async function AdminAnalyticsPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-cream-line bg-white p-6">
+          <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6">
             <h2 className="mb-3 font-display text-lg font-bold text-ink">Endpoint SEO &amp; Sindikasi</h2>
             <div className="grid grid-cols-2 gap-2.5 text-xs font-semibold">
               {[

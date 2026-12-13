@@ -29,7 +29,7 @@ export default async function AdminEditorialWorkflowPage() {
       {/* Pipeline Summary */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {grouped.map((g) => (
-          <div key={g.id} className="rounded-2xl border border-cream-line bg-white p-4">
+          <div key={g.id} className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-4">
             <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${g.color}`}>
               {g.label}
             </span>
@@ -40,7 +40,7 @@ export default async function AdminEditorialWorkflowPage() {
 
       {/* Scheduled Publications */}
       {scheduled.length > 0 && (
-        <div className="rounded-2xl border border-cream-line bg-white p-6">
+        <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6">
           <h2 className="mb-4 font-display text-lg font-bold text-ink">Kalender Terjadwal</h2>
           <div className="space-y-2.5">
             {scheduled.map((a) => (
@@ -63,7 +63,7 @@ export default async function AdminEditorialWorkflowPage() {
       {/* Columns */}
       <div className="grid gap-5 lg:grid-cols-2">
         {grouped.map((g) => (
-          <div key={g.id} className="rounded-2xl border border-cream-line bg-white p-5">
+          <div key={g.id} className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5">
             <div className="mb-3 flex items-center justify-between border-b border-cream-line pb-2.5">
               <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${g.color}`}>
                 {g.label}

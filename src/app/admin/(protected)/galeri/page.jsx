@@ -25,13 +25,13 @@ export default async function AdminGaleriPage() {
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-card border border-cream-line bg-white p-8 text-center text-sm text-stone">
+        <div className="rounded-card border border-cream-line bg-brand-surfaceLowest p-8 text-center text-sm text-stone">
           Belum ada foto. Klik &ldquo;Tambah Foto&rdquo; untuk mulai menambahkan.
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((item) => (
-            <div key={item.id} className="overflow-hidden rounded-card border border-cream-line bg-white">
+            <div key={item.id} className="overflow-hidden rounded-card border border-cream-line bg-brand-surfaceLowest">
               <div className="relative aspect-square">
                 <Image src={item.image_url} alt={item.caption || ""} fill sizes="240px" className="object-cover" />
               </div>

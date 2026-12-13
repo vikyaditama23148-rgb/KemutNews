@@ -28,7 +28,7 @@ export default async function AdminArticlesPage() {
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-card border border-cream-line bg-white">
+      <div className="overflow-x-auto rounded-card border border-cream-line bg-brand-surfaceLowest">
         {articles.length === 0 ? (
           <p className="p-8 text-center text-sm text-stone">
             Belum ada artikel. Klik &ldquo;Artikel Baru&rdquo; untuk mulai menulis.
@@ -54,9 +54,14 @@ export default async function AdminArticlesPage() {
                           <Image src={a.cover_image_url} alt={a.title} fill sizes="64px" className="object-cover" />
                         )}
                       </div>
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-ink">{a.title}</p>
-                        <div className="mt-0.5 flex gap-1.5">
+                      <div className="min-w-0 max-w-[240px] sm:max-w-md">
+                        <Link
+                          href={`/admin/artikel/${a.id}`}
+                          className="line-clamp-2 font-medium text-ink hover:text-gold-deep hover:underline"
+                        >
+                          {a.title}
+                        </Link>
+                        <div className="mt-0.5 flex flex-wrap gap-1.5">
                           {a.is_featured && (
                             <span className="rounded-sm bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold-deep">
                               Headline
@@ -87,8 +92,8 @@ export default async function AdminArticlesPage() {
                   <td className="hidden px-5 py-3 text-stone md:table-cell">
                     {formatDate(a.published_at)}
                   </td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center justify-end gap-4">
+                  <td className="whitespace-nowrap px-5 py-3">
+                    <div className="flex items-center justify-end gap-3 sm:gap-4">
                       <Link
                         href={`/admin/artikel/${a.id}`}
                         className="flex items-center gap-1.5 text-xs font-semibold text-ink transition hover:text-gold-deep"

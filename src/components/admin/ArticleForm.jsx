@@ -185,7 +185,7 @@ export default function ArticleForm({ action, categories, initialData, errorMess
   return (
     <form action={action} className="max-w-2xl">
       {errorMessage && (
-        <div className="mb-5 rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-5 rounded-card border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
           {errorMessage}
         </div>
       )}
@@ -319,7 +319,7 @@ export default function ArticleForm({ action, categories, initialData, errorMess
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <label className="cursor-pointer rounded-card border border-cream-line bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:border-gold hover:text-gold-deep">
+            <label className="cursor-pointer rounded-card border border-cream-line bg-brand-surfaceLowest px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:border-gold hover:text-gold-deep">
               {uploading ? "Memproses & mengunggah..." : "Pilih & Atur Gambar"}
               <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" disabled={uploading} />
             </label>

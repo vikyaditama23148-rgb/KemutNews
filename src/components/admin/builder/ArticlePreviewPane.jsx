@@ -42,7 +42,7 @@ export default function ArticlePreviewPane({
   return (
     <div className="space-y-4">
       {/* Viewport Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cream-line bg-white px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cream-line bg-brand-surfaceLowest px-4 py-2.5">
         <span className="text-xs font-bold text-ink">
           Live Preview (Menggunakan Renderer Publik KEMUTNEWS)
         </span>

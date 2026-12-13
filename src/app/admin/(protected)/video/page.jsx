@@ -25,7 +25,7 @@ export default async function AdminVideoPage() {
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-card border border-cream-line bg-white">
+      <div className="overflow-hidden rounded-card border border-cream-line bg-brand-surfaceLowest">
         {videos.length === 0 ? (
           <p className="p-8 text-center text-sm text-stone">
             Belum ada video. Klik &ldquo;Tambah Video&rdquo; untuk mulai menambahkan.

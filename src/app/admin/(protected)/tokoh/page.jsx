@@ -24,7 +24,7 @@ export default async function AdminTokohPage() {
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-card border border-cream-line bg-white">
+      <div className="overflow-hidden rounded-card border border-cream-line bg-brand-surfaceLowest">
         {tokoh.length === 0 ? (
           <p className="p-8 text-center text-sm text-stone">
             Belum ada profil tokoh. Klik &ldquo;Tambah Tokoh&rdquo; untuk mulai menambahkan.

@@ -56,7 +56,7 @@ export default function VideoForm({ action, initialData, errorMessage }) {
   return (
     <form action={action} className="max-w-2xl">
       {errorMessage && (
-        <div className="mb-5 rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-5 rounded-card border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
           {errorMessage}
         </div>
       )}

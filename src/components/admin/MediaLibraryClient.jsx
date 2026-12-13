@@ -62,7 +62,7 @@ export default function MediaLibraryClient({ initialItems = [] }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cream-line bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5">
         <div className="flex flex-wrap items-center gap-2">
           <FolderOpen size={16} className="text-gold-deep" />
           <select
@@ -102,7 +102,7 @@ export default function MediaLibraryClient({ initialItems = [] }) {
       {errMsg && <p className="text-xs text-red-600">{errMsg}</p>}
 
       {visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-cream-line bg-white p-10 text-center text-xs text-stone">
+        <div className="rounded-2xl border border-dashed border-cream-line bg-brand-surfaceLowest p-10 text-center text-xs text-stone">
           Belum ada aset di folder ini.
         </div>
       ) : (
@@ -110,7 +110,7 @@ export default function MediaLibraryClient({ initialItems = [] }) {
           {visible.map((item) => {
             const isImage = /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(item.name);
             return (
-              <div key={item.path} className="flex flex-col overflow-hidden rounded-2xl border border-cream-line bg-white shadow-sm">
+              <div key={item.path} className="flex flex-col overflow-hidden rounded-2xl border border-cream-line bg-brand-surfaceLowest shadow-sm">
                 <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-cream-soft">
                   {isImage ? (
                     // eslint-disable-next-line @next/next/no-img-element

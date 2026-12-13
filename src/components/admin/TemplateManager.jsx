@@ -76,19 +76,19 @@ export default function TemplateManager({ initialCustomTemplates = [] }) {
   return (
     <div className="space-y-8">
       {statusMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-medium text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 size={15} /> {statusMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-xs font-medium text-red-700 dark:text-red-300">
           <AlertCircle size={15} /> {errorMsg}
         </div>
       )}
 
       {/* Custom Template Editor Modal/Card */}
       {editing && (
-        <form onSubmit={handleSave} className="space-y-4 rounded-2xl border-2 border-gold bg-white p-6 shadow-md">
+        <form onSubmit={handleSave} className="space-y-4 rounded-2xl border-2 border-gold bg-brand-surfaceLowest p-6 shadow-md">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-ink">
               Simpan / Ubah Template Kustom
@@ -188,7 +188,7 @@ export default function TemplateManager({ initialCustomTemplates = [] }) {
           {SYSTEM_TEMPLATES.map((tpl) => {
             const blocks = tpl.buildBlocks();
             return (
-              <div key={tpl.key} className="flex flex-col rounded-2xl border border-cream-line bg-white p-5 shadow-sm">
+              <div key={tpl.key} className="flex flex-col rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5 shadow-sm">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="rounded-full bg-cream-soft px-2.5 py-0.5 text-[10px] font-bold uppercase text-gold-deep">
                     {tpl.recommendedLength}
@@ -236,13 +236,13 @@ export default function TemplateManager({ initialCustomTemplates = [] }) {
         </div>
 
         {customTemplates.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-cream-line bg-white p-8 text-center text-xs text-stone">
+          <p className="rounded-2xl border border-dashed border-cream-line bg-brand-surfaceLowest p-8 text-center text-xs text-stone">
             Belum ada template kustom tersimpan. Klik &ldquo;Duplikasi sebagai Template Kustom&rdquo; pada salah satu template di atas.
           </p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {customTemplates.map((tpl) => (
-              <div key={tpl.id || tpl.key} className="rounded-2xl border border-cream-line bg-white p-5 shadow-sm">
+              <div key={tpl.id || tpl.key} className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="font-display text-base font-bold text-ink">{tpl.name}</h3>
@@ -251,7 +251,7 @@ export default function TemplateManager({ initialCustomTemplates = [] }) {
                   <button
                     type="button"
                     onClick={() => handleDelete(tpl)}
-                    className="rounded p-1.5 text-stone hover:bg-red-50 hover:text-red-600"
+                    className="rounded p-1.5 text-stone hover:bg-red-50 dark:bg-red-950/40 hover:text-red-600"
                   >
                     <Trash2 size={14} />
                   </button>

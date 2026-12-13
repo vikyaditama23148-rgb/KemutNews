@@ -13,9 +13,9 @@ module.exports = {
     extend: {
       colors: {
         ink: {
-          DEFAULT: "#0B0B0B",
-          soft: "#111111",
-          line: "#151515",
+          DEFAULT: "rgb(var(--brand-ink) / <alpha-value>)",
+          soft: "rgb(var(--ink-soft) / <alpha-value>)",
+          line: "rgb(var(--cream-line) / <alpha-value>)",
         },
         gold: {
           light: "#F0CF65",
@@ -24,14 +24,14 @@ module.exports = {
           bright: "#E0B83F",
         },
         cream: {
-          DEFAULT: "#F8F6F0",
-          soft: "#F3EFE5",
-          line: "#E7E4DC",
+          DEFAULT: "rgb(var(--cream) / <alpha-value>)",
+          soft: "rgb(var(--cream-soft) / <alpha-value>)",
+          line: "rgb(var(--cream-line) / <alpha-value>)",
         },
         stone: {
-          light: "#777777",
-          DEFAULT: "#555555",
-          dark: "#333333",
+          light: "rgb(var(--stone-light) / <alpha-value>)",
+          DEFAULT: "rgb(var(--stone) / <alpha-value>)",
+          dark: "rgb(var(--stone-dark) / <alpha-value>)",
         },
         // Editorial Broadsheet palette with light/dark CSS variable support
         brand: {

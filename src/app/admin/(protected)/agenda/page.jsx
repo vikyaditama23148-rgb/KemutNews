@@ -25,11 +25,11 @@ export default async function AdminAgendaPage() {
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-card border border-cream-line bg-white p-8 text-center text-sm text-stone">
+        <div className="rounded-card border border-cream-line bg-brand-surfaceLowest p-8 text-center text-sm text-stone">
           Belum ada agenda. Klik &ldquo;Tambah Agenda&rdquo; untuk mulai menambahkan.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-card border border-cream-line bg-white">
+        <div className="overflow-hidden rounded-card border border-cream-line bg-brand-surfaceLowest">
           <ul className="divide-y divide-cream-line">
             {items.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-4 p-5">

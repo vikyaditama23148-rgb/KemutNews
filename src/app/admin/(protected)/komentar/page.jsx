@@ -6,9 +6,9 @@ import CommentModerationButtons from "@/components/admin/CommentModerationButton
 export const metadata = { title: "Kelola Komentar" };
 
 const STATUS_LABEL = {
-  pending: { text: "Menunggu", className: "bg-yellow-100 text-yellow-800" },
-  approved: { text: "Disetujui", className: "bg-green-100 text-green-800" },
-  rejected: { text: "Ditolak", className: "bg-red-100 text-red-700" },
+  pending: { text: "Menunggu", className: "bg-yellow-100 dark:bg-yellow-950/60 text-yellow-800 dark:text-yellow-300" },
+  approved: { text: "Disetujui", className: "bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300" },
+  rejected: { text: "Ditolak", className: "bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300" },
 };
 
 export default async function AdminKomentarPage({ searchParams }) {
@@ -53,7 +53,7 @@ export default async function AdminKomentarPage({ searchParams }) {
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-card border border-cream-line bg-white">
+      <div className="overflow-hidden rounded-card border border-cream-line bg-brand-surfaceLowest">
         {comments.length === 0 ? (
           <p className="p-8 text-center text-sm text-stone">Tidak ada komentar untuk filter ini.</p>
         ) : (

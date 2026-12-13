@@ -46,7 +46,7 @@ export default async function EditArticlePage({ params, searchParams }) {
         <Link
           href={`/artikel/${article.slug}`}
           target="_blank"
-          className="rounded-full border border-cream-line bg-white px-4 py-1.5 text-xs font-semibold text-ink hover:border-gold"
+          className="rounded-full border border-cream-line bg-brand-surfaceLowest px-4 py-1.5 text-xs font-semibold text-ink hover:border-gold"
         >
           Lihat Halaman Publik ↗
         </Link>

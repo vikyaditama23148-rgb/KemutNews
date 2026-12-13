@@ -19,7 +19,7 @@ export default function DeleteArticleButton({ id, title }) {
       onClick={handleDelete}
       disabled={isPending}
       aria-label="Hapus artikel"
-      className="flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700 disabled:opacity-50"
+      className="flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:text-red-700 dark:text-red-300 disabled:opacity-50"
     >
       {isPending ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
       Hapus

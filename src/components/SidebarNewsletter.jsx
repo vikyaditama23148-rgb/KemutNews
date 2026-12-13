@@ -47,7 +47,7 @@ export default function SidebarNewsletter() {
   }
 
   return (
-    <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
+    <div className="rounded-2xl border border-[#d6def2] bg-[#eef2fb] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:bg-brand-surfaceLowest">
       <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-primary/10 text-brand-primary">
         <Mail size={18} strokeWidth={2} />
       </div>
@@ -71,7 +71,7 @@ export default function SidebarNewsletter() {
             onChange={(e) => setEmail(e.target.value)}
             disabled={status === "loading"}
             placeholder="Masukkan email Anda"
-            className="w-full rounded-xl border border-brand-outlineVariant/60 bg-brand-surfaceLowest px-4 py-3 text-xs text-brand-ink placeholder:text-brand-secondary/60 focus:border-brand-primary focus:outline-none disabled:opacity-50"
+            className="w-full rounded-xl border border-brand-outlineVariant/60 bg-white px-4 py-3 text-xs text-brand-ink placeholder:text-brand-secondary/60 focus:border-brand-primary focus:outline-none disabled:opacity-50 dark:bg-brand-surfaceLow"
           />
           {status === "error" && (
             <p className="text-[11px] font-medium text-red-600">{message}</p>

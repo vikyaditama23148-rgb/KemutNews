@@ -658,7 +658,7 @@ export default function ArticleBuilder({
     <div className="space-y-4">
       {/* Recoverable Autosave Banner */}
       {recoverableDraft && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
           <span>
             Ditemukan simpanan otomatis lokal dari{" "}
             <strong>{new Date(recoverableDraft.savedAt).toLocaleString("id-ID")}</strong>. Pulihkan?
@@ -686,14 +686,14 @@ export default function ArticleBuilder({
       )}
 
       {(submitError || errorMessage) && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-xs font-medium text-red-700 dark:text-red-300">
           <AlertCircle size={15} className="shrink-0" />
           <span>{submitError || errorMessage}</span>
         </div>
       )}
 
       {/* TOP STUDIO TOOLBAR */}
-      <div className="sticky top-0 z-30 rounded-2xl border border-cream-line bg-white/95 p-3 shadow-sm backdrop-blur">
+      <div className="sticky top-0 z-30 rounded-2xl border border-cream-line bg-brand-surfaceLowest/95 p-3 shadow-sm backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {TABS.map((tab) => {
@@ -744,7 +744,7 @@ export default function ArticleBuilder({
               type="button"
               disabled={submitting}
               onClick={() => prepareFormAndSubmit("draft")}
-              className="flex items-center gap-1.5 rounded-full border border-cream-line bg-white px-4 py-2 text-xs font-semibold text-ink transition hover:border-ink disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-full border border-cream-line bg-brand-surfaceLowest px-4 py-2 text-xs font-semibold text-ink transition hover:border-ink disabled:opacity-50"
             >
               <Save size={13} /> Simpan Draft
             </button>
@@ -783,7 +783,7 @@ export default function ArticleBuilder({
       {activeTab === "builder" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_1fr_320px]">
           {/* LEFT PANEL: BLOCK LIBRARY & TEMPLATES */}
-          <aside className="space-y-4 rounded-2xl border border-cream-line bg-white p-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-110px)] lg:overflow-y-auto">
+          <aside className="space-y-4 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-110px)] lg:overflow-y-auto">
             {/* Template Switcher */}
             <div className="border-b border-cream-line pb-4">
               <div className="mb-2 flex items-center justify-between">
@@ -871,7 +871,7 @@ export default function ArticleBuilder({
           {/* CENTER PANEL: ARTICLE METADATA & BLOCK CANVAS */}
           <div className="min-w-0 space-y-5">
             {/* Article Core Metadata Card */}
-            <div className="rounded-2xl border border-cream-line bg-white p-5 shadow-sm space-y-4">
+            <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5 shadow-sm space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-stone">
@@ -922,7 +922,7 @@ export default function ArticleBuilder({
                   <select
                     value={categoryId}
                     onChange={(e) => handleCategoryChange(e.target.value)}
-                    className="w-full rounded-xl border border-cream-line bg-white px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
+                    className="w-full rounded-xl border border-cream-line bg-brand-surfaceLowest px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
                   >
                     <option value="">Pilih kategori...</option>
                     {categories.map((c) => (
@@ -1000,7 +1000,7 @@ export default function ArticleBuilder({
                     </div>
                   )}
                   <div className="flex flex-wrap gap-2">
-                    <label className="cursor-pointer rounded-xl border border-cream-line bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-gold">
+                    <label className="cursor-pointer rounded-xl border border-cream-line bg-brand-surfaceLowest px-4 py-2 text-xs font-semibold text-ink hover:border-gold">
                       {uploadingCover ? "Mengunggah..." : "Pilih & Atur Foto"}
                       <input
                         type="file"
@@ -1116,10 +1116,10 @@ export default function ArticleBuilder({
 
             {/* Legacy Migration Notice */}
             {blocks.length === 0 && legacyMarkdown && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-xs text-blue-900">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 p-4 text-xs text-blue-900 dark:text-blue-200">
                 <div>
                   <p className="font-bold">Artikel Lama (Format Markdown)</p>
-                  <p className="mt-0.5 text-blue-800">
+                  <p className="mt-0.5 text-blue-800 dark:text-blue-300">
                     Anda dapat mengonversi isi artikel lama ini menjadi blok dinamis atau mengeditnya sebagai teks di bawah.
                   </p>
                 </div>
@@ -1140,7 +1140,7 @@ export default function ArticleBuilder({
             {/* BLOCK CANVAS */}
             <div className="space-y-3">
               {blocks.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-cream-line bg-white p-8 text-center">
+                <div className="rounded-2xl border border-dashed border-cream-line bg-brand-surfaceLowest p-8 text-center">
                   <p className="font-display text-base font-bold text-ink">
                     Kanvas Artikel Masih Kosong
                   </p>
@@ -1175,7 +1175,7 @@ export default function ArticleBuilder({
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => handleDropOnBlock(block.id, e)}
                       onClick={() => setSelectedBlockId(block.id)}
-                      className={`group rounded-2xl border bg-white p-4 transition ${
+                      className={`group rounded-2xl border bg-brand-surfaceLowest p-4 transition ${
                         isSelected
                           ? "border-gold-deep ring-2 ring-gold/25 shadow-md"
                           : "border-cream-line hover:border-stone/40 shadow-sm"
@@ -1191,7 +1191,7 @@ export default function ArticleBuilder({
                             #{index + 1} · {def?.label || block.type}
                           </span>
                           {blockIssues.length > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                               <AlertCircle size={10} /> Perlu diisi
                             </span>
                           )}
@@ -1240,7 +1240,7 @@ export default function ArticleBuilder({
                               deleteBlock(block.id);
                             }}
                             title="Hapus blok"
-                            className="rounded p-1 text-stone hover:bg-red-50 hover:text-red-600"
+                            className="rounded p-1 text-stone hover:bg-red-50 dark:bg-red-950/40 hover:text-red-600"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -1259,7 +1259,7 @@ export default function ArticleBuilder({
                             })
                           }
                           placeholder="Tulis paragraf berita di sini..."
-                          className={`w-full resize-y rounded-xl border border-transparent bg-cream-soft/40 p-2.5 text-sm leading-relaxed text-ink focus:border-gold focus:bg-white focus:outline-none ${
+                          className={`w-full resize-y rounded-xl border border-transparent bg-cream-soft/40 p-2.5 text-sm leading-relaxed text-ink focus:border-gold focus:bg-brand-surfaceLowest focus:outline-none ${
                             block.data?.lead ? "font-medium" : ""
                           }`}
                         />
@@ -1273,7 +1273,7 @@ export default function ArticleBuilder({
                             })
                           }
                           placeholder="Judul bagian..."
-                          className={`w-full rounded-xl border border-transparent bg-cream-soft/40 px-3 py-2 font-headline font-bold text-ink focus:border-gold focus:bg-white focus:outline-none ${
+                          className={`w-full rounded-xl border border-transparent bg-cream-soft/40 px-3 py-2 font-headline font-bold text-ink focus:border-gold focus:bg-brand-surfaceLowest focus:outline-none ${
                             block.type === "heading" ? "text-lg" : "text-base"
                           }`}
                         />
@@ -1295,7 +1295,7 @@ export default function ArticleBuilder({
           </div>
 
           {/* RIGHT PANEL: DYNAMIC BLOCK INSPECTOR */}
-          <aside className="rounded-2xl border border-cream-line bg-white p-4 shadow-sm lg:sticky lg:top-20 lg:max-h-[calc(100vh-110px)] lg:overflow-y-auto">
+          <aside className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-4 shadow-sm lg:sticky lg:top-20 lg:max-h-[calc(100vh-110px)] lg:overflow-y-auto">
             <BlockInspector block={selectedBlock} onChange={updateBlockById} />
           </aside>
         </div>
@@ -1324,7 +1324,7 @@ export default function ArticleBuilder({
       {/* TAB 3: SEO & SOURCES */}
       {activeTab === "seo" && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="space-y-4 rounded-2xl border border-cream-line bg-white p-6 shadow-sm">
+          <div className="space-y-4 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">Pengaturan SEO &amp; Distribusi</h2>
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase text-stone">
@@ -1366,10 +1366,10 @@ export default function ArticleBuilder({
               <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-stone">
                 Simulasi Cuplikan Pencarian Google
               </p>
-              <p className="text-xs text-emerald-700">
+              <p className="text-xs text-emerald-700 dark:text-emerald-400">
                 https://kemut-news.vercel.app/artikel/{slug || "slug-artikel"}
               </p>
-              <p className="mt-0.5 text-base font-semibold text-blue-700">
+              <p className="mt-0.5 text-base font-semibold text-blue-700 dark:text-blue-400">
                 {seoTitle || title || "Judul Artikel — KEMUTNEWS"}
               </p>
               <p className="mt-1 line-clamp-2 text-xs text-stone">
@@ -1378,7 +1378,7 @@ export default function ArticleBuilder({
             </div>
           </div>
 
-          <div className="space-y-4 rounded-2xl border border-cream-line bg-white p-6 shadow-sm">
+          <div className="space-y-4 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-ink">Sumber &amp; Referensi Artikel</h2>
               <button
@@ -1408,7 +1408,7 @@ export default function ArticleBuilder({
                         setSources(n);
                       }}
                       placeholder="Nama dokumen / instansi / sumber"
-                      className="w-full rounded-lg border border-cream-line bg-white px-3 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-cream-line bg-brand-surfaceLowest px-3 py-1.5 text-xs"
                     />
                     <input
                       value={s.url || ""}
@@ -1418,7 +1418,7 @@ export default function ArticleBuilder({
                         setSources(n);
                       }}
                       placeholder="URL tautan sumber (opsional)"
-                      className="w-full rounded-lg border border-cream-line bg-white px-3 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-cream-line bg-brand-surfaceLowest px-3 py-1.5 text-xs"
                     />
                     <div className="flex gap-2">
                       <input
@@ -1429,12 +1429,12 @@ export default function ArticleBuilder({
                           setSources(n);
                         }}
                         placeholder="Catatan keterangan"
-                        className="flex-1 rounded-lg border border-cream-line bg-white px-3 py-1.5 text-xs"
+                        className="flex-1 rounded-lg border border-cream-line bg-brand-surfaceLowest px-3 py-1.5 text-xs"
                       />
                       <button
                         type="button"
                         onClick={() => setSources(sources.filter((_, i) => i !== idx))}
-                        className="rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-600 hover:bg-red-50"
+                        className="rounded-lg border border-red-200 dark:border-red-800/60 px-3 text-xs font-semibold text-red-600 hover:bg-red-50 dark:bg-red-950/40"
                       >
                         Hapus
                       </button>
@@ -1450,7 +1450,7 @@ export default function ArticleBuilder({
       {/* TAB 4: QUALITY CONTROL & EDITORIAL WORKFLOW */}
       {activeTab === "qc" && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="space-y-5 rounded-2xl border border-cream-line bg-white p-6 shadow-sm">
+          <div className="space-y-5 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">Validasi Teknis &amp; Checklist Editorial</h2>
 
             {/* Technical Checks */}
@@ -1464,14 +1464,14 @@ export default function ArticleBuilder({
                 Status Validasi Teknis: {validation.valid ? "Lolos" : "Perlu Perbaikan"}
               </p>
               {validation.errors.length > 0 && (
-                <ul className="mb-2 list-disc pl-5 text-xs text-red-700 space-y-1">
+                <ul className="mb-2 list-disc pl-5 text-xs text-red-700 dark:text-red-300 space-y-1">
                   {validation.errors.map((e, i) => (
                     <li key={i}>{e}</li>
                   ))}
                 </ul>
               )}
               {validation.warnings.length > 0 && (
-                <ul className="list-disc pl-5 text-xs text-amber-800 space-y-1">
+                <ul className="list-disc pl-5 text-xs text-amber-800 dark:text-amber-300 space-y-1">
                   {validation.warnings.map((w, i) => (
                     <li key={i}>{w}</li>
                   ))}
@@ -1507,7 +1507,7 @@ export default function ArticleBuilder({
             </div>
           </div>
 
-          <div className="space-y-5 rounded-2xl border border-cream-line bg-white p-6 shadow-sm">
+          <div className="space-y-5 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">Alur Persetujuan &amp; Jadwal Terbit</h2>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase text-stone">
@@ -1516,7 +1516,7 @@ export default function ArticleBuilder({
               <select
                 value={editorialStatus}
                 onChange={(e) => setEditorialStatus(e.target.value)}
-                className="w-full rounded-xl border border-cream-line bg-white px-3.5 py-2.5 text-sm font-semibold text-ink focus:border-gold focus:outline-none"
+                className="w-full rounded-xl border border-cream-line bg-brand-surfaceLowest px-3.5 py-2.5 text-sm font-semibold text-ink focus:border-gold focus:outline-none"
               >
                 {EDITORIAL_STATUSES.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -1626,7 +1626,7 @@ export default function ArticleBuilder({
       {/* TAB 5: ASISTEN EDITORIAL */}
       {activeTab === "assistant" && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="space-y-5 rounded-2xl border border-cream-line bg-white p-6 shadow-sm">
+          <div className="space-y-5 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">
               Analisis Struktur, Keterbacaan &amp; SEO (Real-Time)
             </h2>
@@ -1649,11 +1649,11 @@ export default function ArticleBuilder({
             <div>
               <h3 className="mb-1.5 text-xs font-bold uppercase text-stone">Saran Struktur &amp; Visual</h3>
               {analysis.structureSuggestions.length === 0 ? (
-                <p className="text-xs text-emerald-700">Struktur artikel sudah seimbang dan terorganisir dengan baik.</p>
+                <p className="text-xs text-emerald-700 dark:text-emerald-400">Struktur artikel sudah seimbang dan terorganisir dengan baik.</p>
               ) : (
                 <ul className="space-y-2 text-xs text-ink">
                   {analysis.structureSuggestions.map((s, i) => (
-                    <li key={i} className="rounded-lg bg-amber-50 p-2.5 text-amber-900">
+                    <li key={i} className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-2.5 text-amber-900 dark:text-amber-200">
                       {s}
                     </li>
                   ))}
@@ -1680,7 +1680,7 @@ export default function ArticleBuilder({
             <div>
               <h3 className="mb-1.5 text-xs font-bold uppercase text-stone">Pemeriksaan Fakta &amp; Atribusi</h3>
               {analysis.factChecks.length === 0 ? (
-                <p className="text-xs text-emerald-700">Tidak ada kekurangan atribusi yang terdeteksi.</p>
+                <p className="text-xs text-emerald-700 dark:text-emerald-400">Tidak ada kekurangan atribusi yang terdeteksi.</p>
               ) : (
                 <ul className="list-disc space-y-1.5 pl-4 text-xs text-stone">
                   {analysis.factChecks.map((f, i) => (
@@ -1691,7 +1691,7 @@ export default function ArticleBuilder({
             </div>
           </div>
 
-          <div className="space-y-5 rounded-2xl border border-cream-line bg-white p-6 shadow-sm">
+          <div className="space-y-5 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
             <div>
               <h2 className="font-display text-lg font-bold text-ink">Ringkasan Otomatis (Ekstraktif)</h2>
               <p className="mt-1 text-xs text-stone">
@@ -1729,8 +1729,8 @@ export default function ArticleBuilder({
                 <div
                   className={`mt-3 rounded-xl border p-4 text-xs leading-relaxed ${
                     aiResponse.available
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                      : "border-amber-200 bg-amber-50 text-amber-900"
+                      ? "border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200"
+                      : "border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200"
                   }`}
                 >
                   <p className="font-bold">
@@ -1746,7 +1746,7 @@ export default function ArticleBuilder({
 
       {/* TAB 6: REVISION HISTORY */}
       {activeTab === "revisions" && (
-        <div className="rounded-2xl border border-cream-line bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
           <h2 className="mb-4 font-display text-lg font-bold text-ink">Riwayat Revisi Artikel</h2>
           {revisions.length === 0 ? (
             <p className="rounded-xl border border-dashed border-cream-line p-8 text-center text-xs text-stone">

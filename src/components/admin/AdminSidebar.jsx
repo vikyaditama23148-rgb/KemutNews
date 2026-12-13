@@ -18,6 +18,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import LogoutButton from "./LogoutButton";
+import ThemeToggle from "../ThemeToggle";
 
 const NAV = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
@@ -38,13 +39,16 @@ export default function AdminSidebar({ userEmail, pendingComments = 0 }) {
   const pathname = usePathname();
 
   return (
-    <aside className="flex h-full w-full flex-col justify-between bg-ink text-cream md:w-64 md:shrink-0">
+    <aside className="flex h-full w-full flex-col justify-between border-b border-white/10 bg-brand-night text-white md:min-h-screen md:w-64 md:shrink-0 md:border-b-0 md:border-r">
       <div>
-        <div className="border-b border-cream/10 px-6 py-6">
-          <span className="font-display text-xl font-bold">
-            KEMUT<span className="text-gold">NEWS</span>
-          </span>
-          <p className="mt-0.5 text-[11px] uppercase tracking-wide text-cream/40">Admin Panel</p>
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+          <div>
+            <span className="font-display text-xl font-bold text-white">
+              KEMUT<span className="text-gold">NEWS</span>
+            </span>
+            <p className="mt-0.5 text-[11px] uppercase tracking-wide text-white/45">Admin Panel</p>
+          </div>
+          <ThemeToggle />
         </div>
         <nav className="px-3 py-4">
           {NAV.map((item) => {
@@ -55,7 +59,7 @@ export default function AdminSidebar({ userEmail, pendingComments = 0 }) {
                 key={item.href}
                 href={item.href}
                 className={`mb-1 flex items-center gap-3 rounded-card px-3 py-2.5 text-sm font-medium transition ${
-                  active ? "bg-gold text-ink" : "text-cream/70 hover:bg-cream/5 hover:text-cream"
+                  active ? "bg-gold text-[#141b2b]" : "text-white/75 hover:bg-white/5 hover:text-white"
                 }`}
               >
                 <Icon size={17} strokeWidth={1.75} />
@@ -71,7 +75,7 @@ export default function AdminSidebar({ userEmail, pendingComments = 0 }) {
           <Link
             href="/"
             target="_blank"
-            className="mt-1 flex items-center gap-3 rounded-card px-3 py-2.5 text-sm font-medium text-cream/70 transition hover:bg-cream/5 hover:text-cream"
+            className="mt-1 flex items-center gap-3 rounded-card px-3 py-2.5 text-sm font-medium text-white/75 transition hover:bg-white/5 hover:text-white"
           >
             <ExternalLink size={17} strokeWidth={1.75} />
             Lihat Situs
@@ -79,8 +83,8 @@ export default function AdminSidebar({ userEmail, pendingComments = 0 }) {
         </nav>
       </div>
 
-      <div className="border-t border-cream/10 px-6 py-5">
-        <p className="truncate text-xs text-cream/40">{userEmail}</p>
+      <div className="border-t border-white/10 px-6 py-5">
+        <p className="truncate text-xs text-white/45">{userEmail}</p>
         <LogoutButton />
       </div>
     </aside>

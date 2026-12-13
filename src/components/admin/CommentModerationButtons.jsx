@@ -19,7 +19,7 @@ export default function CommentModerationButtons({ id, status }) {
         <button
           onClick={() => handle(approveCommentAction)}
           disabled={isPending}
-          className="flex items-center gap-1 text-xs font-semibold text-green-700 hover:text-green-800 disabled:opacity-50"
+          className="flex items-center gap-1 text-xs font-semibold text-green-700 hover:text-green-800 dark:text-green-400 dark:hover:text-green-300 disabled:opacity-50"
         >
           {isPending ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
           Setujui
@@ -29,7 +29,7 @@ export default function CommentModerationButtons({ id, status }) {
         <button
           onClick={() => handle(rejectCommentAction)}
           disabled={isPending}
-          className="flex items-center gap-1 text-xs font-semibold text-yellow-700 hover:text-yellow-800 disabled:opacity-50"
+          className="flex items-center gap-1 text-xs font-semibold text-yellow-700 hover:text-yellow-800 dark:text-yellow-400 dark:hover:text-yellow-300 disabled:opacity-50"
         >
           <X size={13} />
           Tolak
@@ -40,7 +40,7 @@ export default function CommentModerationButtons({ id, status }) {
           if (confirm("Hapus komentar ini secara permanen?")) handle(deleteCommentAction);
         }}
         disabled={isPending}
-        className="flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+        className="flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50"
       >
         <Trash2 size={13} />
         Hapus

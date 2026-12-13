@@ -44,7 +44,7 @@ export default function ArticleToc({ items }) {
   }
 
   return (
-    <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
+    <div className="rounded-2xl border border-[#d6def2] bg-[#eef2fb] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:bg-brand-surfaceLowest">
       <h3 className="mb-5 font-headline text-base font-bold text-brand-ink">Daftar Isi</h3>
       <nav aria-label="Daftar isi artikel" className="toc-list">
         {items.map((item) => {

@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import CoverImageAdjuster from "@/components/admin/CoverImageAdjuster";
 
 const INPUT_CLS =
-  "w-full rounded-lg border border-cream-line bg-white px-3 py-2 text-xs text-ink focus:border-gold focus:outline-none";
+  "w-full rounded-lg border border-cream-line bg-brand-surfaceLowest px-3 py-2 text-xs text-ink focus:border-gold focus:outline-none";
 const LABEL_CLS = "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-stone";
 
 function ArrayStringEditor({ label, items = [], onChange, placeholder = "Tulis item..." }) {
@@ -40,7 +40,7 @@ function ArrayStringEditor({ label, items = [], onChange, placeholder = "Tulis i
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== idx))}
               aria-label="Hapus item"
-              className="rounded p-1.5 text-stone hover:bg-red-50 hover:text-red-600"
+              className="rounded p-1.5 text-stone hover:bg-red-50 dark:bg-red-950/40 hover:text-red-600"
             >
               <Trash2 size={13} />
             </button>
@@ -84,7 +84,7 @@ function ImageUploadButton({ onUploaded, onOpenAdjuster, currentUrl, folder = "a
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-cream-line bg-white px-3 py-1.5 text-[11px] font-semibold text-ink hover:border-gold">
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-cream-line bg-brand-surfaceLowest px-3 py-1.5 text-[11px] font-semibold text-ink hover:border-gold">
           <UploadCloud size={13} />
           {uploading ? "Mengunggah..." : "Unggah Gambar"}
           <input type="file" accept="image/*" onChange={handleFile} className="hidden" disabled={uploading} />
@@ -152,8 +152,8 @@ export default function BlockInspector({ block, onChange }) {
           title={visible ? "Sembunyikan blok sementara" : "Tampilkan blok"}
           className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
             visible
-              ? "border-cream-line bg-white text-ink"
-              : "border-amber-300 bg-amber-50 text-amber-800"
+              ? "border-cream-line bg-brand-surfaceLowest text-ink"
+              : "border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
           }`}
         >
           {visible ? <Eye size={11} /> : <EyeOff size={11} />}
@@ -162,7 +162,7 @@ export default function BlockInspector({ block, onChange }) {
       </div>
 
       {issues.length > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+        <div className="rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-[11px] text-amber-900 dark:text-amber-200">
           <div className="mb-1 flex items-center gap-1 font-bold">
             <AlertCircle size={12} /> Perlu Dilengkapi:
           </div>
@@ -563,7 +563,7 @@ export default function BlockInspector({ block, onChange }) {
                   const nextRows = rows.map((r) => [...r, ""]);
                   updateData({ headers: nextHeaders, rows: nextRows });
                 }}
-                className="rounded border border-cream-line bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-gold"
+                className="rounded border border-cream-line bg-brand-surfaceLowest px-2.5 py-1 text-[11px] font-semibold hover:border-gold"
               >
                 + Kolom
               </button>
@@ -576,14 +576,14 @@ export default function BlockInspector({ block, onChange }) {
                     rows: rows.map((r) => r.slice(0, -1)),
                   });
                 }}
-                className="rounded border border-cream-line bg-white px-2.5 py-1 text-[11px] font-semibold text-stone hover:text-red-600"
+                className="rounded border border-cream-line bg-brand-surfaceLowest px-2.5 py-1 text-[11px] font-semibold text-stone hover:text-red-600"
               >
                 − Kolom
               </button>
               <button
                 type="button"
                 onClick={() => updateData({ rows: [...rows, headers.map(() => "")] })}
-                className="rounded border border-cream-line bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-gold"
+                className="rounded border border-cream-line bg-brand-surfaceLowest px-2.5 py-1 text-[11px] font-semibold hover:border-gold"
               >
                 + Baris
               </button>
@@ -601,7 +601,7 @@ export default function BlockInspector({ block, onChange }) {
                             next[cIdx] = e.target.value;
                             updateData({ headers: next });
                           }}
-                          className="w-full rounded border border-cream-line bg-white px-2 py-1 font-bold"
+                          className="w-full rounded border border-cream-line bg-brand-surfaceLowest px-2 py-1 font-bold"
                         />
                       </th>
                     ))}
@@ -620,7 +620,7 @@ export default function BlockInspector({ block, onChange }) {
                               nextRows[rIdx][cIdx] = e.target.value;
                               updateData({ rows: nextRows });
                             }}
-                            className="w-full rounded border border-cream-line bg-white px-2 py-1"
+                            className="w-full rounded border border-cream-line bg-brand-surfaceLowest px-2 py-1"
                           />
                         </td>
                       ))}

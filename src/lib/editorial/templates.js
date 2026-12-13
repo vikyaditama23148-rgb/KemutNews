@@ -10,12 +10,12 @@ export const ARTICLE_LENGTH_GUIDELINES = [
 ];
 
 export const EDITORIAL_STATUSES = [
-  { id: "draft", label: "Draft", color: "bg-slate-100 text-slate-700" },
-  { id: "in_review", label: "In Review", color: "bg-amber-100 text-amber-800" },
-  { id: "revision_required", label: "Perlu Revisi", color: "bg-orange-100 text-orange-800" },
-  { id: "approved", label: "Disetujui", color: "bg-emerald-100 text-emerald-800" },
-  { id: "scheduled", label: "Terjadwal", color: "bg-blue-100 text-blue-800" },
-  { id: "published", label: "Terbit (Published)", color: "bg-green-100 text-green-800" },
+  { id: "draft", label: "Draft", color: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" },
+  { id: "in_review", label: "In Review", color: "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300" },
+  { id: "revision_required", label: "Perlu Revisi", color: "bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300" },
+  { id: "approved", label: "Disetujui", color: "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300" },
+  { id: "scheduled", label: "Terjadwal", color: "bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300" },
+  { id: "published", label: "Terbit (Published)", color: "bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300" },
 ];
 
 export const EDITORIAL_CHECKLIST_ITEMS = [

@@ -303,7 +303,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
       aria-modal="true"
       aria-label="Sesuaikan Tampilan Foto Berita"
     >
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-cream-line bg-white text-ink shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-cream-line bg-brand-surfaceLowest text-ink shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-cream-line px-5 py-4">
           <div>
@@ -370,7 +370,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                     className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                       aspectId === preset.id
                         ? "border-ink bg-ink text-cream"
-                        : "border-cream-line bg-white text-ink hover:border-gold"
+                        : "border-cream-line bg-brand-surfaceLowest text-ink hover:border-gold"
                     }`}
                   >
                     {preset.label}
@@ -393,7 +393,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                     className={`rounded-lg border px-2.5 py-2 text-[11px] font-semibold transition ${
                       fitMode === m.id
                         ? "border-gold-deep bg-gold/15 text-ink"
-                        : "border-cream-line bg-white text-stone hover:border-ink/40"
+                        : "border-cream-line bg-brand-surfaceLowest text-stone hover:border-ink/40"
                     }`}
                   >
                     {m.label}
@@ -414,7 +414,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                     type="button"
                     onClick={() => setZoom((z) => Math.max(1, Number((z - 0.1).toFixed(2))))}
                     aria-label="Perkecil"
-                    className="rounded border border-cream-line bg-white p-1.5 text-ink hover:border-gold"
+                    className="rounded border border-cream-line bg-brand-surfaceLowest p-1.5 text-ink hover:border-gold"
                   >
                     <ZoomOut size={14} />
                   </button>
@@ -431,7 +431,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                     type="button"
                     onClick={() => setZoom((z) => Math.min(3, Number((z + 0.1).toFixed(2))))}
                     aria-label="Perbesar"
-                    className="rounded border border-cream-line bg-white p-1.5 text-ink hover:border-gold"
+                    className="rounded border border-cream-line bg-brand-surfaceLowest p-1.5 text-ink hover:border-gold"
                   >
                     <ZoomIn size={14} />
                   </button>
@@ -446,21 +446,21 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                   <button
                     type="button"
                     onClick={() => { setPanX(0); setPanY(-0.85); }}
-                    className="rounded border border-cream-line bg-white px-2.5 py-1 text-[11px] font-medium hover:border-gold"
+                    className="rounded border border-cream-line bg-brand-surfaceLowest px-2.5 py-1 text-[11px] font-medium hover:border-gold"
                   >
                     Atas
                   </button>
                   <button
                     type="button"
                     onClick={() => { setPanX(0); setPanY(0); }}
-                    className="rounded border border-cream-line bg-white px-2.5 py-1 text-[11px] font-medium hover:border-gold"
+                    className="rounded border border-cream-line bg-brand-surfaceLowest px-2.5 py-1 text-[11px] font-medium hover:border-gold"
                   >
                     Tengah
                   </button>
                   <button
                     type="button"
                     onClick={() => { setPanX(0); setPanY(0.85); }}
-                    className="rounded border border-cream-line bg-white px-2.5 py-1 text-[11px] font-medium hover:border-gold"
+                    className="rounded border border-cream-line bg-brand-surfaceLowest px-2.5 py-1 text-[11px] font-medium hover:border-gold"
                   >
                     Bawah
                   </button>
@@ -468,7 +468,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                     type="button"
                     onClick={() => setRotation((r) => (r + 90) % 360)}
                     title="Putar 90°"
-                    className="ml-auto flex items-center gap-1 rounded border border-cream-line bg-white px-2.5 py-1 text-[11px] font-medium hover:border-gold"
+                    className="ml-auto flex items-center gap-1 rounded border border-cream-line bg-brand-surfaceLowest px-2.5 py-1 text-[11px] font-medium hover:border-gold"
                   >
                     <RotateCw size={12} /> Putar
                   </button>
@@ -477,7 +477,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                     onClick={() => setShowGrid((g) => !g)}
                     title="Tampilkan / Sembunyikan Garis Bantu"
                     className={`rounded border px-2 py-1 text-[11px] ${
-                      showGrid ? "border-ink bg-ink text-cream" : "border-cream-line bg-white text-stone"
+                      showGrid ? "border-ink bg-ink text-cream" : "border-cream-line bg-brand-surfaceLowest text-stone"
                     }`}
                   >
                     <Grid3X3 size={12} />
@@ -486,7 +486,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                     type="button"
                     onClick={handleReset}
                     title="Reset"
-                    className="rounded border border-cream-line bg-white p-1 text-stone hover:text-ink"
+                    className="rounded border border-cream-line bg-brand-surfaceLowest p-1 text-stone hover:text-ink"
                   >
                     <RotateCcw size={12} />
                   </button>
@@ -503,7 +503,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
                 Simulasi Preview Share WhatsApp / Berita
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-cream-line bg-white shadow-sm">
+              <div className="overflow-hidden rounded-xl border border-cream-line bg-brand-surfaceLowest shadow-sm">
                 <div className="flex items-center justify-center bg-slate-950">
                   <canvas
                     ref={cardPreviewCanvasRef}
@@ -540,7 +540,7 @@ export default function CoverImageAdjuster({ src, title, onCancel, onConfirm }) 
             type="button"
             onClick={onCancel}
             disabled={exporting}
-            className="rounded-card border border-cream-line bg-white px-4 py-2 text-xs font-semibold text-stone transition hover:text-ink disabled:opacity-50"
+            className="rounded-card border border-cream-line bg-brand-surfaceLowest px-4 py-2 text-xs font-semibold text-stone transition hover:text-ink disabled:opacity-50"
           >
             Batal
           </button>

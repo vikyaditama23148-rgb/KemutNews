@@ -29,7 +29,7 @@ export default async function AdminKategoriPage() {
         sendiri, tapi untuk memunculkannya di menu atas perlu penyesuaian kode tambahan.
       </div>
 
-      <div className="overflow-hidden rounded-card border border-cream-line bg-white">
+      <div className="overflow-hidden rounded-card border border-cream-line bg-brand-surfaceLowest">
         {categories.length === 0 ? (
           <p className="p-8 text-center text-sm text-stone">Belum ada kategori.</p>
         ) : (
