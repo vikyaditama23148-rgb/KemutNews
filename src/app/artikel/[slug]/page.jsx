@@ -11,6 +11,7 @@ import {
   TrendingUp,
   BookOpen,
   History,
+  Users,
 } from "lucide-react";
 import {
   getArticleBySlug,
@@ -57,7 +58,10 @@ export async function generateMetadata({ params }) {
       type: "article",
       publishedTime: article.published_at,
       ...(article.updated_at ? { modifiedTime: article.updated_at } : {}),
-      authors: article.author?.name ? [article.author.name] : undefined,
+      authors: [
+        article.author?.name,
+        ...(Array.isArray(article.collaborators) ? article.collaborators.map((c) => c.name) : []),
+      ].filter(Boolean),
       tags: Array.isArray(article.tags) && article.tags.length > 0 ? article.tags : undefined,
       images: article.cover_image_url ? [{ url: article.cover_image_url }] : undefined,
       siteName: "KEMUTNEWS",
@@ -87,14 +91,43 @@ export default async function ArticlePage({ params }) {
   // dan penerbitnya — tanpa harus menebak dari teks halaman.
   const articleUrl = `${SITE_URL}/artikel/${article.slug}`;
   const authorName = article.author?.name || "Redaksi KEMUTNEWS";
-  const authorRole = article.author?.role || "Kontributor";
-  const authorHref = isVerifiedAuthor(authorName) ? EDITOR_IN_CHIEF.path : null;
-  const authorInitials = authorName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
+  const authorRole = article.author?.role || "Penulis Eksternal";
+  const isEditorialAuthor = Boolean(article.author?.isEditorialTeam);
+  const authorAffiliation = article.author?.affiliation || "";
+  const authorHref = isVerifiedAuthor(authorName)
+    ? EDITOR_IN_CHIEF.path
+    : article.author?.profileHref || null;
+  const collaborators = Array.isArray(article.collaborators) ? article.collaborators : [];
+  const getInitials = (nameStr) =>
+    String(nameStr || "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join("");
+  const authorInitials = getInitials(authorName);
+
+  const jsonLdAuthors = [];
+  if (article.author?.name) {
+    jsonLdAuthors.push({
+      "@type": "Person",
+      name: article.author.name,
+      ...(articleRole ? { jobTitle: authorRole } : {}),
+      ...(article.author.name === EDITOR_IN_CHIEF.name
+        ? { url: `${SITE_URL}${EDITOR_IN_CHIEF.path}` }
+        : {}),
+    });
+  }
+  for (const collab of collaborators) {
+    jsonLdAuthors.push({
+      "@type": "Person",
+      name: collab.name,
+      ...(collab.role ? { jobTitle: collab.role } : {}),
+      ...(collab.affiliation
+        ? { affiliation: { "@type": "Organization", name: collab.affiliation } }
+        : {}),
+    });
+  }
 
   const articleJsonLd = {
     "@context": "https://schema.org",
@@ -112,15 +145,12 @@ export default async function ArticlePage({ params }) {
         ...(Array.isArray(article.tags) && article.tags.length > 0 ? { keywords: article.tags.join(", ") } : {}),
         ...(article.cover_image_url ? { image: [article.cover_image_url] } : {}),
         ...(article.category?.name ? { articleSection: article.category.name } : {}),
-        author: article.author?.name
-          ? {
-              "@type": "Person",
-              name: article.author.name,
-              ...(article.author.name === EDITOR_IN_CHIEF.name
-                ? { url: `${SITE_URL}${EDITOR_IN_CHIEF.path}` }
-                : {}),
-            }
-          : { "@type": "Organization", name: SITE_NAME },
+        author:
+          jsonLdAuthors.length > 1
+            ? jsonLdAuthors
+            : jsonLdAuthors.length === 1
+              ? jsonLdAuthors[0]
+              : { "@type": "Organization", name: SITE_NAME },
         publisher: {
           "@type": "NewsMediaOrganization",
           "@id": `${SITE_URL}/#organization`,
@@ -269,48 +299,99 @@ export default async function ArticlePage({ params }) {
               )}
 
               {/* Author & Meta & Share */}
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-brand-outlineVariant/30 pb-5">
-                <div className="flex items-center gap-3">
-                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-xs font-bold text-brand-secondary">
-                    {article.author?.avatar_url ? (
-                      <Image
-                        src={article.author.avatar_url}
-                        alt={authorName}
-                        fill
-                        sizes="40px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      authorInitials
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-brand-ink">
-                      {authorHref ? (
-                        <Link href={authorHref} className="hover:text-brand-primary hover:underline">
-                          <VerifiedName name={authorName} size={14} />
-                        </Link>
+              <div className="mb-6 space-y-3 border-b border-brand-outlineVariant/30 pb-5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-xs font-bold text-brand-secondary">
+                      {article.author?.avatar_url ? (
+                        <Image
+                          src={article.author.avatar_url}
+                          alt={authorName}
+                          fill
+                          sizes="40px"
+                          className="object-cover"
+                        />
                       ) : (
-                        <VerifiedName name={authorName} size={14} />
+                        authorInitials
                       )}
-                    </p>
-                    <p className="text-[11px] text-brand-secondary">{authorRole}</p>
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-xs font-bold text-brand-ink">
+                          {authorHref ? (
+                            <Link href={authorHref} className="hover:text-brand-primary hover:underline">
+                              <VerifiedName name={authorName} size={14} />
+                            </Link>
+                          ) : (
+                            <VerifiedName name={authorName} size={14} />
+                          )}
+                        </p>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                            isEditorialAuthor
+                              ? "bg-brand-primary/15 text-brand-primary"
+                              : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                          }`}
+                        >
+                          {isEditorialAuthor ? "Tim Redaksi" : "Penulis Eksternal"}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] font-medium text-brand-secondary">
+                        {authorRole}
+                        {!isEditorialAuthor && authorAffiliation ? ` · ${authorAffiliation}` : ""}
+                      </p>
+                    </div>
                   </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-brand-secondary">
+                    <span className="flex items-center gap-1.5">
+                      <Calendar size={12} />
+                      {formatDateLong(article.published_at)}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Clock size={12} />
+                      {formatReadingTime(article.reading_time_minutes)}
+                    </span>
+                    <LiveViewCount slug={article.slug} initialCount={article.view_count} />
+                  </div>
+
+                  <ShareBar title={article.title} excerpt={article.excerpt} />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-brand-secondary">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar size={12} />
-                    {formatDateLong(article.published_at)}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Clock size={12} />
-                    {formatReadingTime(article.reading_time_minutes)}
-                  </span>
-                  <LiveViewCount slug={article.slug} initialCount={article.view_count} />
-                </div>
-
-                <ShareBar title={article.title} excerpt={article.excerpt} />
+                {collaborators.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 px-3.5 py-2 text-xs">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                      <Users size={11} />
+                      Kolaborasi Penulis
+                    </span>
+                    <span className="text-brand-secondary">
+                      Bersama{" "}
+                      {collaborators.map((collab, idx) => (
+                        <span key={`${collab.name}-${idx}`}>
+                          {idx > 0 ? ", " : ""}
+                          <strong className="text-brand-ink">
+                            {collab.href ? (
+                              <Link href={collab.href} className="hover:text-brand-primary hover:underline">
+                                <VerifiedName name={collab.name} size={13} />
+                              </Link>
+                            ) : (
+                              <VerifiedName name={collab.name} size={13} />
+                            )}
+                          </strong>{" "}
+                          <span className="text-[11px] text-brand-secondary">
+                            (
+                            {collab.isEditorialTeam
+                              ? `Tim Redaksi · ${collab.role}`
+                              : collab.affiliation
+                                ? `Luar Tim KEMUTNEWS · ${collab.affiliation}`
+                                : `Luar Tim KEMUTNEWS · ${collab.role}`}
+                            )
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Title & Subheadline */}
@@ -445,39 +526,115 @@ export default async function ArticlePage({ params }) {
               <ShareBar title={article.title} excerpt={article.excerpt} showLabel />
             </div>
 
-            {/* Author Info Card */}
-            <div className="mt-8 flex items-center gap-3.5 rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-sm">
-              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-sm font-bold text-brand-secondary">
-                {article.author?.avatar_url ? (
-                  <Image
-                    src={article.author.avatar_url}
-                    alt={authorName}
-                    fill
-                    sizes="44px"
-                    className="object-cover"
-                  />
-                ) : (
-                  authorInitials
-                )}
-              </div>
-              <div className="min-w-0 text-[13px] leading-snug">
-                <p className="text-brand-secondary">
-                  Ditulis oleh{" "}
-                  {authorHref ? (
-                    <Link
-                      href={authorHref}
-                      className="font-bold text-brand-ink hover:text-brand-primary hover:underline"
-                    >
-                      <VerifiedName name={authorName} size={15} />
-                    </Link>
+            {/* Author Info Card & Collaborators */}
+            <div className="mt-8 space-y-4 rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-sm">
+              <div className="flex items-center gap-3.5">
+                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-sm font-bold text-brand-secondary">
+                  {article.author?.avatar_url ? (
+                    <Image
+                      src={article.author.avatar_url}
+                      alt={authorName}
+                      fill
+                      sizes="44px"
+                      className="object-cover"
+                    />
                   ) : (
-                    <span className="font-bold text-brand-ink">
-                      <VerifiedName name={authorName} size={15} />
-                    </span>
+                    authorInitials
                   )}
-                </p>
-                <p className="mt-0.5 text-xs text-brand-secondary/80">{authorRole}</p>
+                </div>
+                <div className="min-w-0 flex-1 text-[13px] leading-snug">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-brand-secondary">Ditulis oleh</span>
+                    {authorHref ? (
+                      <Link
+                        href={authorHref}
+                        className="font-bold text-brand-ink hover:text-brand-primary hover:underline"
+                      >
+                        <VerifiedName name={authorName} size={15} />
+                      </Link>
+                    ) : (
+                      <span className="font-bold text-brand-ink">
+                        <VerifiedName name={authorName} size={15} />
+                      </span>
+                    )}
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                        isEditorialAuthor
+                          ? "bg-brand-primary/15 text-brand-primary"
+                          : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                      }`}
+                    >
+                      {isEditorialAuthor ? "Tim Redaksi KEMUTNEWS" : "Penulis Eksternal (Luar Tim)"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs font-medium text-brand-secondary">
+                    {authorRole}
+                    {!isEditorialAuthor && authorAffiliation ? ` · ${authorAffiliation}` : ""}
+                  </p>
+                </div>
               </div>
+
+              {collaborators.length > 0 && (
+                <div className="border-t border-brand-outlineVariant/30 pt-4">
+                  <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-secondary">
+                    <Users size={13} className="text-brand-primary" />
+                    Kolaborasi Penulis ({collaborators.length})
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {collaborators.map((collab, idx) => (
+                      <div
+                        key={`${collab.name}-${idx}`}
+                        className={`flex items-center gap-3 rounded-xl border p-3 ${
+                          collab.isEditorialTeam
+                            ? "border-brand-primary/20 bg-brand-primary/5"
+                            : "border-amber-500/30 bg-amber-500/5"
+                        }`}
+                      >
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                            collab.isEditorialTeam
+                              ? "bg-brand-primary/15 text-brand-primary"
+                              : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                          }`}
+                        >
+                          {getInitials(collab.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {collab.href ? (
+                              <Link
+                                href={collab.href}
+                                className="text-xs font-bold text-brand-ink hover:text-brand-primary hover:underline"
+                              >
+                                <VerifiedName name={collab.name} size={13} />
+                              </Link>
+                            ) : (
+                              <span className="text-xs font-bold text-brand-ink">
+                                <VerifiedName name={collab.name} size={13} />
+                              </span>
+                            )}
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+                                collab.isEditorialTeam
+                                  ? "bg-brand-primary/15 text-brand-primary"
+                                  : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                              }`}
+                            >
+                              {collab.isEditorialTeam ? "Tim Redaksi" : "Luar Tim KEMUTNEWS"}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-brand-secondary">
+                            {collab.role}
+                            {collab.affiliation && collab.affiliation !== "KEMUTNEWS"
+                              ? ` · ${collab.affiliation}`
+                              : ""}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

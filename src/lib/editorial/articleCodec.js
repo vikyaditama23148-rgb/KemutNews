@@ -224,6 +224,15 @@ export function hydrateArticleEditorialData(row) {
         : envelope?.update_history || [],
     scheduled_at: row.scheduled_at ?? envelope?.scheduled_at ?? null,
     updated_at: row.updated_at ?? envelope?.updated_at ?? null,
+    author_role: row.author_role ?? envelope?.author_role ?? "",
+    author_type: row.author_type ?? envelope?.author_type ?? "",
+    author_affiliation: row.author_affiliation ?? envelope?.author_affiliation ?? "",
+    collaborators:
+      Array.isArray(row.collaborators) && row.collaborators.length > 0
+        ? row.collaborators
+        : Array.isArray(envelope?.collaborators)
+          ? envelope.collaborators
+          : [],
     blocks,
     cleanContent,
   };

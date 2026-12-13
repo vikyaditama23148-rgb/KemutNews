@@ -6,6 +6,7 @@ import BlockRenderer from "@/components/editorial/BlockRenderer";
 import ArticleBody from "@/components/ArticleBody";
 import ArticleToc from "@/components/ArticleToc";
 import VerifiedName from "@/components/VerifiedBadge";
+import { resolveAuthorPresentation, normalizeCollaborators } from "@/lib/editorial/editorialTeam";
 import { extractArticleHeadingsFromBlocks } from "@/lib/editorial/articleCodec";
 import { extractArticleHeadings } from "@/lib/headings";
 
@@ -16,6 +17,10 @@ export default function ArticlePreviewPane({
   categoryName,
   tags = [],
   authorName,
+  authorRole = "",
+  authorType = "",
+  authorAffiliation = "",
+  collaborators = [],
   coverUrl,
   imageCaption,
   imageCredit,
@@ -26,6 +31,13 @@ export default function ArticlePreviewPane({
   updateHistory = [],
 }) {
   const [viewport, setViewport] = useState("desktop"); // desktop | tablet | mobile
+  const resolvedAuthor = resolveAuthorPresentation({
+    name: authorName || "Redaksi KEMUTNEWS",
+    role: authorRole,
+    authorType,
+    affiliation: authorAffiliation,
+  });
+  const normalizedCollabs = normalizeCollaborators(collaborators);
 
   const hasBlocks = Array.isArray(blocks) && blocks.some((b) => b?.settings?.visible !== false);
   const tocItems = hasBlocks
@@ -122,10 +134,56 @@ export default function ArticlePreviewPane({
             )}
 
             <header className="mb-6 border-b border-brand-outlineVariant/30 pb-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-brand-secondary">
-                <span className="font-bold text-brand-ink">
-                  <VerifiedName name={authorName || "Redaksi KEMUTNEWS"} size={14} />
-                </span>
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3 text-xs text-brand-secondary">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-brand-ink">
+                      <VerifiedName name={resolvedAuthor.name} size={14} />
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                        resolvedAuthor.isEditorialTeam
+                          ? "bg-brand-primary/15 text-brand-primary"
+                          : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                      }`}
+                    >
+                      {resolvedAuthor.isEditorialTeam ? "Tim Redaksi" : "Penulis Eksternal"}
+                    </span>
+                    <span className="text-[11px] font-medium text-brand-secondary">
+                      {resolvedAuthor.role}
+                      {!resolvedAuthor.isEditorialTeam && resolvedAuthor.affiliation
+                        ? ` · ${resolvedAuthor.affiliation}`
+                        : ""}
+                    </span>
+                  </div>
+                  {normalizedCollabs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                        Kolaborasi
+                      </span>
+                      <span>
+                        Bersama{" "}
+                        {normalizedCollabs.map((c, idx) => (
+                          <span key={`${c.name}-${idx}`}>
+                            {idx > 0 ? ", " : ""}
+                            <strong className="text-brand-ink">
+                              <VerifiedName name={c.name} size={12} />
+                            </strong>{" "}
+                            <span className="text-brand-secondary">
+                              (
+                              {c.isEditorialTeam
+                                ? `Tim Redaksi · ${c.role}`
+                                : c.affiliation
+                                  ? `Luar Tim · ${c.affiliation}`
+                                  : "Luar Tim KEMUTNEWS"}
+                              )
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-center gap-3 text-[11px]">
                   <span className="flex items-center gap-1">
                     <Calendar size={12} /> Hari ini

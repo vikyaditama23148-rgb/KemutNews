@@ -1,6 +1,10 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
 import { hydrateArticleEditorialData } from "./editorial/articleCodec";
 import {
+  resolveAuthorPresentation,
+  normalizeCollaborators,
+} from "./editorial/editorialTeam";
+import {
   articles as mockArticles,
   categories as mockCategories,
   tokohList as mockTokoh,
@@ -41,7 +45,16 @@ function normalizeMockArticle(a) {
     update_history: a.update_history || [],
     blocks: a.blocks || [],
     category: CATEGORY_MAP[a.category_slug] || null,
-    author: a.author,
+    author: a.author
+      ? resolveAuthorPresentation({
+          name: a.author.name,
+          role: a.author.role,
+          avatar_url: a.author.avatar_url,
+          authorType: a.author.authorType,
+          affiliation: a.author.affiliation,
+        })
+      : resolveAuthorPresentation({ name: "Redaksi KEMUTNEWS" }),
+    collaborators: normalizeCollaborators(a.collaborators || []),
     reading_time_minutes: a.reading_time_minutes,
     is_featured: a.is_featured,
     is_breaking: a.is_breaking,
@@ -77,8 +90,15 @@ function normalizeDbArticle(row) {
       ? { slug: row.categories.slug, name: row.categories.name }
       : null,
     author: row.authors
-      ? { name: row.authors.name, role: row.authors.role, avatar_url: row.authors.avatar_url }
-      : null,
+      ? resolveAuthorPresentation({
+          name: row.authors.name,
+          role: hydrated.author_role || row.authors.role,
+          avatar_url: row.authors.avatar_url,
+          authorType: hydrated.author_type,
+          affiliation: hydrated.author_affiliation,
+        })
+      : resolveAuthorPresentation({ name: "Redaksi KEMUTNEWS" }),
+    collaborators: normalizeCollaborators(hydrated.collaborators || []),
     reading_time_minutes: row.reading_time_minutes,
     is_featured: row.is_featured,
     is_breaking: row.is_breaking,
@@ -408,10 +428,16 @@ export async function getAllArticlesForSitemap() {
 // ---------------------------------------------------------------------
 
 export async function getArticlesByAuthorName(authorName) {
+  const target = String(authorName || "").trim().toLowerCase();
+  const isWrittenByTarget = (a) =>
+    a.author?.name?.toLowerCase() === target ||
+    (Array.isArray(a.collaborators) &&
+      a.collaborators.some((c) => c.name?.toLowerCase() === target));
+
   if (!isSupabaseConfigured) {
     return mockArticles
-      .filter((a) => a.author?.name === authorName)
-      .map(normalizeMockArticle);
+      .map(normalizeMockArticle)
+      .filter(isWrittenByTarget);
   }
 
   const { data, error } = await queryArticlesWithFallback((sel) =>
@@ -429,7 +455,7 @@ export async function getArticlesByAuthorName(authorName) {
   return (data || [])
     .map(normalizeDbArticle)
     .filter(isPublicArticleVisible)
-    .filter((a) => a.author?.name === authorName);
+    .filter(isWrittenByTarget);
 }
 
 export async function getRecentNewsForNewsSitemap() {

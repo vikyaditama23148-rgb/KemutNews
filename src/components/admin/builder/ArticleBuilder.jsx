@@ -25,7 +25,17 @@ import {
   RotateCcw,
   Wand2,
   Blocks,
+  Users,
+  UserPlus,
+  Building2,
 } from "lucide-react";
+import {
+  EDITORIAL_TEAM,
+  findEditorialMember,
+  normalizeCollaborators,
+  resolveAuthorPresentation,
+} from "@/lib/editorial/editorialTeam";
+import VerifiedName from "@/components/VerifiedBadge";
 import {
   BLOCK_CATEGORIES,
   BLOCK_DEFINITIONS,
@@ -76,6 +86,19 @@ export default function ArticleBuilder({
   const draftStorageKey = `kemutnews_builder_v2_${articleId || "new"}`;
 
   // Core metadata state
+  const initialAuthorInfo = useMemo(
+    () =>
+      initialData?.authors?.name
+        ? resolveAuthorPresentation({
+            name: initialData.authors.name,
+            role: initialData.author_role || initialData.authors.role,
+            authorType: initialData.author_type,
+            affiliation: initialData.author_affiliation,
+          })
+        : null,
+    [initialData]
+  );
+
   const [title, setTitle] = useState(initialData?.title || "");
   const [subheadline, setSubheadline] = useState(initialData?.subheadline || "");
   const [slug, setSlug] = useState(initialData?.slug || "");
@@ -83,6 +106,14 @@ export default function ArticleBuilder({
   const [excerpt, setExcerpt] = useState(initialData?.excerpt || "");
   const [categoryId, setCategoryId] = useState(initialData?.category_id || "");
   const [authorName, setAuthorName] = useState(initialData?.authors?.name || "");
+  const [authorRole, setAuthorRole] = useState(initialAuthorInfo?.role || "");
+  const [authorType, setAuthorType] = useState(initialAuthorInfo?.authorType || "editorial");
+  const [authorAffiliation, setAuthorAffiliation] = useState(
+    initialData?.author_affiliation || ""
+  );
+  const [collaborators, setCollaborators] = useState(
+    Array.isArray(initialData?.collaborators) ? initialData.collaborators : []
+  );
   const [readingTime, setReadingTime] = useState(initialData?.reading_time_minutes || 4);
   const [isFeatured, setIsFeatured] = useState(Boolean(initialData?.is_featured));
   const [isBreaking, setIsBreaking] = useState(Boolean(initialData?.is_breaking));
@@ -305,6 +336,10 @@ export default function ArticleBuilder({
         excerpt,
         categoryId,
         authorName,
+        authorRole,
+        authorType,
+        authorAffiliation,
+        collaborators,
         readingTime,
         coverUrl,
         imageCaption,
@@ -340,6 +375,10 @@ export default function ArticleBuilder({
             canonical_url: canonicalUrl,
             editorial_status: editorialStatus,
             template_key: templateKey,
+            author_role: authorRole,
+            author_type: authorType,
+            author_affiliation: authorAffiliation,
+            collaborators: normalizeCollaborators(collaborators),
             sources,
             checklist,
             update_history: updateHistory,
@@ -381,6 +420,10 @@ export default function ArticleBuilder({
     excerpt,
     categoryId,
     authorName,
+    authorRole,
+    authorType,
+    authorAffiliation,
+    collaborators,
     readingTime,
     coverUrl,
     imageCaption,
@@ -539,6 +582,10 @@ export default function ArticleBuilder({
     setExcerpt(recoverableDraft.excerpt || "");
     if (recoverableDraft.categoryId) setCategoryId(recoverableDraft.categoryId);
     setAuthorName(recoverableDraft.authorName || "");
+    if (recoverableDraft.authorRole !== undefined) setAuthorRole(recoverableDraft.authorRole);
+    if (recoverableDraft.authorType) setAuthorType(recoverableDraft.authorType);
+    if (recoverableDraft.authorAffiliation !== undefined) setAuthorAffiliation(recoverableDraft.authorAffiliation);
+    if (Array.isArray(recoverableDraft.collaborators)) setCollaborators(recoverableDraft.collaborators);
     setCoverUrl(recoverableDraft.coverUrl || "");
     setImageCaption(recoverableDraft.imageCaption || "");
     setImageCredit(recoverableDraft.imageCredit || "");
@@ -603,6 +650,14 @@ export default function ArticleBuilder({
     return legacyMarkdown;
   }, [blocks, legacyMarkdown]);
 
+  const matchedEditorialAuthor = useMemo(() => findEditorialMember(authorName), [authorName]);
+  const resolvedAuthorRole = matchedEditorialAuthor?.role || authorRole;
+  const resolvedAuthorType = matchedEditorialAuthor ? "editorial" : authorType;
+  const normalizedCollaboratorsList = useMemo(
+    () => normalizeCollaborators(collaborators),
+    [collaborators]
+  );
+
   const editorialEnvelopePayload = useMemo(
     () => ({
       subheadline,
@@ -614,6 +669,10 @@ export default function ArticleBuilder({
       canonical_url: canonicalUrl,
       editorial_status: editorialStatus,
       template_key: templateKey,
+      author_role: resolvedAuthorRole,
+      author_type: resolvedAuthorType,
+      author_affiliation: resolvedAuthorType === "external" ? authorAffiliation : "",
+      collaborators: normalizedCollaboratorsList,
       sources,
       checklist,
       update_history: updateHistory,
@@ -631,6 +690,10 @@ export default function ArticleBuilder({
       canonicalUrl,
       editorialStatus,
       templateKey,
+      resolvedAuthorRole,
+      resolvedAuthorType,
+      authorAffiliation,
+      normalizedCollaboratorsList,
       sources,
       checklist,
       updateHistory,
@@ -777,6 +840,7 @@ export default function ArticleBuilder({
         <input type="hidden" name="category_id" value={categoryId} />
         <input type="hidden" name="reading_time_minutes" value={String(readingTime || metrics.readingTimeMinutes)} />
         <input type="hidden" name="author_name" value={authorName} />
+        <input type="hidden" name="author_role" value={resolvedAuthorRole} />
         <input type="hidden" name="is_featured" value={isFeatured ? "on" : ""} />
         <input type="hidden" name="is_breaking" value={isBreaking ? "on" : ""} />
         <input type="hidden" name="editorial_payload" value={JSON.stringify(editorialEnvelopePayload)} />
@@ -950,16 +1014,358 @@ export default function ArticleBuilder({
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-stone">
-                    Nama Penulis
-                  </label>
-                  <input
-                    value={authorName}
-                    onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="Contoh: Viky Aditama"
-                    className="w-full rounded-xl border border-cream-line px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
-                  />
+                <div className="sm:col-span-2 rounded-xl border border-cream-line bg-cream-soft/60 p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wide text-ink">
+                        Penulis Utama &amp; Identitas Redaksi
+                      </label>
+                      <p className="text-[11px] text-stone">
+                        Pilih anggota Tim Redaksi KEMUTNEWS sesuai jabatannya, atau isi penulis eksternal dari luar tim.
+                      </p>
+                    </div>
+                    {authorName.trim() && (
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
+                          resolvedAuthorType === "editorial"
+                            ? "bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30"
+                            : "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30"
+                        }`}
+                      >
+                        {resolvedAuthorType === "editorial"
+                          ? `Tim Redaksi · ${resolvedAuthorRole || "Redaksi"}`
+                          : `Penulis Eksternal · ${resolvedAuthorRole || "Pihak Luar"}`}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Preset Tim Redaksi KEMUTNEWS */}
+                  <div className="flex flex-wrap gap-2">
+                    {EDITORIAL_TEAM.map((member) => {
+                      const active =
+                        authorName.trim().toLowerCase() === member.name.toLowerCase();
+                      return (
+                        <button
+                          key={member.name}
+                          type="button"
+                          onClick={() => {
+                            setAuthorName(member.name);
+                            setAuthorRole(member.role);
+                            setAuthorType("editorial");
+                            setAuthorAffiliation("KEMUTNEWS");
+                          }}
+                          className={`flex flex-col items-start rounded-xl border px-3 py-2 text-left transition ${
+                            active
+                              ? "border-gold bg-brand-surfaceLowest shadow-sm ring-1 ring-gold/40"
+                              : "border-cream-line bg-brand-surfaceLowest/70 hover:border-ink/40"
+                          }`}
+                        >
+                          <span className="text-xs font-bold text-ink">
+                            <VerifiedName name={member.name} size={13} />
+                          </span>
+                          <span className="text-[10px] font-semibold text-gold-deep">
+                            {member.role}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (matchedEditorialAuthor) {
+                          setAuthorName("");
+                        }
+                        setAuthorType("external");
+                        setAuthorRole((prev) =>
+                          EDITORIAL_TEAM.some((m) => m.role === prev) || !prev
+                            ? "Penulis Tamu"
+                            : prev
+                        );
+                        setAuthorAffiliation((prev) =>
+                          prev === "KEMUTNEWS" ? "" : prev
+                        );
+                      }}
+                      className={`flex flex-col items-start rounded-xl border px-3 py-2 text-left transition ${
+                        authorType === "external" && !matchedEditorialAuthor
+                          ? "border-amber-500 bg-brand-surfaceLowest shadow-sm ring-1 ring-amber-500/30"
+                          : "border-dashed border-cream-line bg-brand-surfaceLowest/50 hover:border-ink/40"
+                      }`}
+                    >
+                      <span className="text-xs font-bold text-ink">+ Penulis Luar Tim</span>
+                      <span className="text-[10px] font-medium text-stone">
+                        Eksternal / Tamu
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-stone">
+                        Nama Penulis Utama
+                      </label>
+                      <input
+                        value={authorName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setAuthorName(val);
+                          const member = findEditorialMember(val);
+                          if (member) {
+                            setAuthorType("editorial");
+                            setAuthorRole(member.role);
+                            setAuthorAffiliation("KEMUTNEWS");
+                          } else if (val.trim()) {
+                            setAuthorType("external");
+                            if (EDITORIAL_TEAM.some((m) => m.role === authorRole) || !authorRole) {
+                              setAuthorRole("Penulis Tamu");
+                            }
+                            if (authorAffiliation === "KEMUTNEWS") {
+                              setAuthorAffiliation("");
+                            }
+                          }
+                        }}
+                        placeholder="Pilih di atas atau ketik nama..."
+                        className="w-full rounded-xl border border-cream-line bg-brand-surfaceLowest px-3 py-2 text-xs text-ink focus:border-gold focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-stone">
+                        Jabatan / Peran Penulis
+                      </label>
+                      <input
+                        value={resolvedAuthorRole}
+                        readOnly={Boolean(matchedEditorialAuthor)}
+                        onChange={(e) => setAuthorRole(e.target.value)}
+                        placeholder={
+                          resolvedAuthorType === "editorial"
+                            ? "Jabatan Tim Redaksi"
+                            : "Mis. Penulis Tamu / Pengamat"
+                        }
+                        className={`w-full rounded-xl border border-cream-line px-3 py-2 text-xs text-ink focus:border-gold focus:outline-none ${
+                          matchedEditorialAuthor
+                            ? "bg-cream-soft font-semibold text-ink/80"
+                            : "bg-brand-surfaceLowest"
+                        }`}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-stone">
+                        Instansi / Asal (Jika Luar Tim)
+                      </label>
+                      <input
+                        value={matchedEditorialAuthor ? "Tim Redaksi KEMUTNEWS" : authorAffiliation}
+                        readOnly={Boolean(matchedEditorialAuthor)}
+                        onChange={(e) => setAuthorAffiliation(e.target.value)}
+                        placeholder="Mis. Komunitas / Kampus / Lembaga"
+                        className={`w-full rounded-xl border border-cream-line px-3 py-2 text-xs text-ink focus:border-gold focus:outline-none ${
+                          matchedEditorialAuthor
+                            ? "bg-cream-soft text-stone"
+                            : "bg-brand-surfaceLowest"
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Mekanisme Kolaborasi Penulis */}
+                  <div className="border-t border-cream-line pt-4">
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-ink">
+                          <Users size={13} className="text-gold-deep" />
+                          Kolaborasi Penulis (Pihak Luar Tim KEMUTNEWS / Mitra)
+                        </p>
+                        <p className="text-[11px] text-stone">
+                          Tambahkan penulis mitra dari luar tim KEMUTNEWS atau rekan redaksi lain agar tampil terpisah dan jelas di halaman berita.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCollaborators([
+                            ...collaborators,
+                            {
+                              name: "",
+                              role: "Kolaborator Eksternal",
+                              affiliation: "",
+                              type: "external",
+                            },
+                          ])
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-full border border-cream-line bg-brand-surfaceLowest px-3 py-1.5 text-[11px] font-semibold text-ink hover:border-gold"
+                      >
+                        <UserPlus size={12} /> + Tambah Kolaborator
+                      </button>
+                    </div>
+
+                    {collaborators.length > 0 && (
+                      <div className="space-y-2.5">
+                        {collaborators.map((collab, idx) => {
+                          const matchedCollabMember = findEditorialMember(collab.name);
+                          const isExternal =
+                            !matchedCollabMember && collab.type !== "editorial";
+
+                          return (
+                            <div
+                              key={idx}
+                              className="rounded-xl border border-cream-line bg-brand-surfaceLowest p-3 space-y-2.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                                      isExternal
+                                        ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30"
+                                        : "bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30"
+                                    }`}
+                                  >
+                                    {isExternal
+                                      ? "Pihak Luar Tim (Eksternal)"
+                                      : "Tim Redaksi KEMUTNEWS"}
+                                  </span>
+                                  <div className="flex rounded-lg border border-cream-line p-0.5 text-[10px] font-semibold">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = [...collaborators];
+                                        next[idx] = {
+                                          ...collab,
+                                          type: "external",
+                                          role:
+                                            !collab.role || EDITORIAL_TEAM.some((m) => m.role === collab.role)
+                                              ? "Kolaborator Eksternal"
+                                              : collab.role,
+                                          affiliation:
+                                            collab.affiliation === "KEMUTNEWS" ? "" : collab.affiliation,
+                                        };
+                                        setCollaborators(next);
+                                      }}
+                                      className={`rounded-md px-2 py-0.5 transition ${
+                                        isExternal
+                                          ? "bg-amber-500 text-white"
+                                          : "text-stone hover:text-ink"
+                                      }`}
+                                    >
+                                      Pihak Luar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = [...collaborators];
+                                        next[idx] = {
+                                          ...collab,
+                                          type: "editorial",
+                                          role: matchedCollabMember?.role || collab.role || "Rekan Redaksi",
+                                          affiliation: "KEMUTNEWS",
+                                        };
+                                        setCollaborators(next);
+                                      }}
+                                      className={`rounded-md px-2 py-0.5 transition ${
+                                        !isExternal
+                                          ? "bg-ink text-cream"
+                                          : "text-stone hover:text-ink"
+                                      }`}
+                                    >
+                                      Tim Redaksi
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCollaborators(collaborators.filter((_, i) => i !== idx))
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                                >
+                                  <Trash2 size={12} /> Hapus
+                                </button>
+                              </div>
+
+                              {!isExternal && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {EDITORIAL_TEAM.map((m) => (
+                                    <button
+                                      key={m.name}
+                                      type="button"
+                                      onClick={() => {
+                                        const next = [...collaborators];
+                                        next[idx] = {
+                                          name: m.name,
+                                          role: m.role,
+                                          affiliation: "KEMUTNEWS",
+                                          type: "editorial",
+                                        };
+                                        setCollaborators(next);
+                                      }}
+                                      className={`rounded-lg border px-2 py-1 text-[10px] font-semibold transition ${
+                                        collab.name?.toLowerCase() === m.name.toLowerCase()
+                                          ? "border-gold bg-cream-soft text-ink"
+                                          : "border-cream-line text-stone hover:text-ink"
+                                      }`}
+                                    >
+                                      {m.name} ({m.shortBadge})
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+
+                              <div className="grid gap-2.5 sm:grid-cols-3">
+                                <input
+                                  value={collab.name || ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    const member = findEditorialMember(val);
+                                    const next = [...collaborators];
+                                    next[idx] = member
+                                      ? {
+                                          ...collab,
+                                          name: member.name,
+                                          role: member.role,
+                                          affiliation: "KEMUTNEWS",
+                                          type: "editorial",
+                                        }
+                                      : { ...collab, name: val };
+                                    setCollaborators(next);
+                                  }}
+                                  placeholder="Nama kolaborator *"
+                                  className="rounded-lg border border-cream-line bg-brand-surfaceLowest px-3 py-1.5 text-xs text-ink focus:border-gold focus:outline-none"
+                                />
+                                <input
+                                  value={collab.role || ""}
+                                  onChange={(e) => {
+                                    const next = [...collaborators];
+                                    next[idx] = { ...collab, role: e.target.value };
+                                    setCollaborators(next);
+                                  }}
+                                  placeholder="Peran (mis. Kolaborator Eksternal / Mitra)"
+                                  className="rounded-lg border border-cream-line bg-brand-surfaceLowest px-3 py-1.5 text-xs text-ink focus:border-gold focus:outline-none"
+                                />
+                                <div className="relative">
+                                  <Building2
+                                    size={12}
+                                    className="pointer-events-none absolute left-2.5 top-2.5 text-stone-light"
+                                  />
+                                  <input
+                                    value={collab.affiliation || ""}
+                                    onChange={(e) => {
+                                      const next = [...collaborators];
+                                      next[idx] = { ...collab, affiliation: e.target.value };
+                                      setCollaborators(next);
+                                    }}
+                                    placeholder={
+                                      isExternal
+                                        ? "Asal instansi / organisasi luar *"
+                                        : "Unit / Desk Redaksi"
+                                    }
+                                    className="w-full rounded-lg border border-cream-line bg-brand-surfaceLowest py-1.5 pl-7 pr-3 text-xs text-ink focus:border-gold focus:outline-none"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div>
@@ -1314,6 +1720,10 @@ export default function ArticleBuilder({
           categoryName={selectedCategory?.name}
           tags={tags}
           authorName={authorName}
+          authorRole={resolvedAuthorRole}
+          authorType={resolvedAuthorType}
+          authorAffiliation={authorAffiliation}
+          collaborators={normalizedCollaboratorsList}
           coverUrl={coverUrl}
           imageCaption={imageCaption}
           imageCredit={imageCredit}

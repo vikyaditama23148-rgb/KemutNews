@@ -38,7 +38,7 @@ export async function getAdminArticleById(id) {
   const ext = await supabase
     .from("articles")
     .select(
-      "id, slug, title, subheadline, excerpt, content, cover_image_url, image_caption, image_credit, category_id, reading_time_minutes, is_featured, is_breaking, tags, seo_title, meta_description, canonical_url, editorial_status, template_key, blocks, sources, checklist, update_history, scheduled_at, updated_at, authors ( name )"
+      "id, slug, title, subheadline, excerpt, content, cover_image_url, image_caption, image_credit, category_id, reading_time_minutes, is_featured, is_breaking, tags, seo_title, meta_description, canonical_url, editorial_status, template_key, blocks, sources, checklist, update_history, scheduled_at, updated_at, authors ( name, role )"
     )
     .eq("id", id)
     .single();
@@ -49,7 +49,7 @@ export async function getAdminArticleById(id) {
     const core = await supabase
       .from("articles")
       .select(
-        "id, slug, title, excerpt, content, cover_image_url, category_id, reading_time_minutes, is_featured, is_breaking, authors ( name )"
+        "id, slug, title, excerpt, content, cover_image_url, category_id, reading_time_minutes, is_featured, is_breaking, authors ( name, role )"
       )
       .eq("id", id)
       .single();

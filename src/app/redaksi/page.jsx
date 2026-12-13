@@ -1,35 +1,12 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import VerifiedName from "@/components/VerifiedBadge";
+import { EDITORIAL_TEAM } from "@/lib/editorial/editorialTeam";
 
 export const metadata = {
   title: "Redaksi",
   description: "Susunan redaksi dan tim di balik KEMUTNEWS.",
 };
-
-const TEAM = [
-  {
-    name: "Viky Aditama",
-    role: "Pimpinan Redaksi",
-    desc: "Bertanggung jawab penuh atas arah editorial dan standar jurnalistik KEMUTNEWS.",
-    href: "/redaksi/pimpinan-redaksi",
-  },
-  {
-    name: "Nadila Maulidina",
-    role: "Redaktur KEMUTNEWS",
-    desc: "Bertanggung jawab atas arah editorial dan kualitas setiap kabar yang dipublikasikan.",
-  },
-  {
-    name: "Nefita Putri Mulyadi",
-    role: "Jurnalis Komunitas",
-    desc: "Fokus meliput cerita, human interest, dan kisah personal anggota KEMUT.",
-  },
-  {
-    name: "Yolan Neva Saputra",
-    role: "Kontributor",
-    desc: "Meliput kegiatan, agenda, dan dokumentasi acara keluarga besar KEMUT.",
-  },
-];
 
 export default function RedaksiPage() {
   return (
@@ -54,9 +31,9 @@ export default function RedaksiPage() {
       </div>
 
       <div className="grid gap-px bg-brand-outlineVariant/30 sm:grid-cols-3">
-          {TEAM.map((person) => (
+          {EDITORIAL_TEAM.map((person) => (
             <div key={person.name} className="bg-brand-surfaceLowest p-6">
-              {person.href ? (
+              {person.href && person.href !== "/redaksi" ? (
                 <Link href={person.href} className="group inline-block">
                   <h3 className="font-headline text-lg font-bold text-brand-ink group-hover:text-brand-primary">
                     <VerifiedName name={person.name} size={17} />

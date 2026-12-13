@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { findEditorialMember } from "@/lib/editorial/editorialTeam";
 
 function slugify(text) {
   return text
@@ -13,21 +14,35 @@ function slugify(text) {
     .replace(/-+/g, "-");
 }
 
-async function resolveAuthorId(supabase, authorName) {
-  const name = (authorName || "").trim();
-  if (!name) return null;
+async function resolveAuthorId(supabase, authorName, explicitRole = "") {
+  const rawName = (authorName || "").trim();
+  if (!rawName) return null;
+
+  const member = findEditorialMember(rawName);
+  const canonicalName = member ? member.name : rawName;
+  const targetRole = member
+    ? member.role
+    : String(explicitRole || "").trim() || "Penulis Eksternal";
 
   const { data: existing } = await supabase
     .from("authors")
-    .select("id")
-    .eq("name", name)
+    .select("id, name, role")
+    .ilike("name", canonicalName)
     .maybeSingle();
 
-  if (existing) return existing.id;
+  if (existing) {
+    if (existing.role !== targetRole || existing.name !== canonicalName) {
+      await supabase
+        .from("authors")
+        .update({ name: canonicalName, role: targetRole })
+        .eq("id", existing.id);
+    }
+    return existing.id;
+  }
 
   const { data: created, error } = await supabase
     .from("authors")
-    .insert({ name, role: "Kontributor" })
+    .insert({ name: canonicalName, role: targetRole })
     .select("id")
     .single();
 
@@ -128,7 +143,9 @@ export async function createArticleAction(formData) {
   if (!user) redirect("/admin/login");
 
   const { core, extended, editorialStatus } = buildArticlePayload(formData);
-  const authorId = await resolveAuthorId(supabase, formData.get("author_name")?.toString());
+  const editorial = parseEditorialPayload(formData);
+  const authorRole = formData.get("author_role")?.toString() || editorial?.author_role || "";
+  const authorId = await resolveAuthorId(supabase, formData.get("author_name")?.toString(), authorRole);
   const reviewNote = formData.get("review_note")?.toString().trim() || "";
 
   let slug = slugify(formData.get("slug")?.toString() || core.title || "");
@@ -216,7 +233,9 @@ export async function updateArticleAction(id, formData) {
   if (!user) redirect("/admin/login");
 
   const { core, extended, editorialStatus } = buildArticlePayload(formData);
-  const authorId = await resolveAuthorId(supabase, formData.get("author_name")?.toString());
+  const editorial = parseEditorialPayload(formData);
+  const authorRole = formData.get("author_role")?.toString() || editorial?.author_role || "";
+  const authorId = await resolveAuthorId(supabase, formData.get("author_name")?.toString(), authorRole);
   const slug = slugify(formData.get("slug")?.toString() || core.title || "");
   const reviewNote = formData.get("review_note")?.toString().trim() || "";
 

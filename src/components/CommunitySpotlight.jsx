@@ -38,7 +38,12 @@ export default function CommunitySpotlight({ article }) {
             {article.excerpt}
           </p>
           <p className="mt-4 text-[11px] font-bold uppercase tracking-wide text-brand-secondary">
-            <VerifiedName name={article.author?.name || "Redaksi KEMUTNEWS"} size={13} /> · {formatDate(article.published_at)}
+            <VerifiedName name={article.author?.name || "Redaksi KEMUTNEWS"} size={13} />
+            {article.author?.role ? ` (${article.author.role})` : ""}
+            {Array.isArray(article.collaborators) && article.collaborators.length > 0
+              ? ` · Kolaborasi bersama ${article.collaborators.map((c) => c.name).join(", ")}`
+              : ""}{" "}
+            · {formatDate(article.published_at)}
           </p>
         </div>
       </Link>

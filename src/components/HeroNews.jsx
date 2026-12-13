@@ -52,6 +52,16 @@ export default function HeroNews({ featured, supporting }) {
               <span>•</span>
               <span>
                 Oleh <VerifiedName name={featured.author?.name || "Redaksi KEMUTNEWS"} size={13} />
+                {featured.author?.role ? (
+                  <span className="ml-1 text-[11px] font-medium text-brand-secondary/80">
+                    ({featured.author.role})
+                  </span>
+                ) : null}
+                {Array.isArray(featured.collaborators) && featured.collaborators.length > 0 ? (
+                  <span className="ml-1.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                    + Kolaborasi {featured.collaborators.map((c) => c.name).join(", ")}
+                  </span>
+                ) : null}
               </span>
             </div>
             <h2 className="mb-3 font-headline text-2xl font-black leading-tight tracking-tight text-brand-ink transition-colors group-hover:text-brand-primary sm:text-3xl md:text-[36px] md:leading-[1.18]">

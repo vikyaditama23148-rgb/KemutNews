@@ -19,9 +19,16 @@ export default function NewsCard({ article, layout = "vertical" }) {
           />
         </div>
         <div className="min-w-0 flex-1">
-          {article.category && (
-            <span className="text-[11px] font-bold uppercase text-brand-primary">{article.category.name}</span>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {article.category && (
+              <span className="text-[11px] font-bold uppercase text-brand-primary">{article.category.name}</span>
+            )}
+            {Array.isArray(article.collaborators) && article.collaborators.length > 0 && (
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                Kolaborasi
+              </span>
+            )}
+          </div>
           <h3 className="mt-1 line-clamp-2 font-headline text-base font-bold leading-snug text-brand-ink group-hover:text-brand-primary md:text-lg">
             {article.title}
           </h3>
@@ -45,11 +52,18 @@ export default function NewsCard({ article, layout = "vertical" }) {
         />
       </div>
       <div className="flex flex-1 flex-col p-4">
-        {article.category && (
-          <span className="text-[11px] font-bold uppercase tracking-wide text-brand-primary">
-            {article.category.name}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {article.category && (
+            <span className="text-[11px] font-bold uppercase tracking-wide text-brand-primary">
+              {article.category.name}
+            </span>
+          )}
+          {Array.isArray(article.collaborators) && article.collaborators.length > 0 && (
+            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+              Kolaborasi
+            </span>
+          )}
+        </div>
         <h3 className="mt-1.5 line-clamp-2 font-headline text-[17px] font-bold leading-snug text-brand-ink transition-colors group-hover:text-brand-primary">
           {article.title}
         </h3>
