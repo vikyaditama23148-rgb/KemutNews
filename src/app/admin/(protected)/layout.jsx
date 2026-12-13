@@ -33,7 +33,7 @@ export default async function AdminLayout({ children }) {
   return (
     <div className="admin-shell flex min-h-screen flex-col bg-brand-surface text-brand-ink md:flex-row">
       <AdminSidebar userEmail={user.email} />
-      <main className="min-w-0 flex-1 px-5 py-8 md:px-10 md:py-10">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6">{children}</main>
     </div>
   );
 }

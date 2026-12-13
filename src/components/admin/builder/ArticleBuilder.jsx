@@ -28,6 +28,12 @@ import {
   Users,
   UserPlus,
   Building2,
+  PanelLeft,
+  PanelRight,
+  Maximize2,
+  Minimize2,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import {
   EDITORIAL_TEAM,
@@ -176,6 +182,9 @@ export default function ArticleBuilder({
   const [recoverableDraft, setRecoverableDraft] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(errorMessage || "");
+  const [showBlockLibrary, setShowBlockLibrary] = useState(true);
+  const [showInspector, setShowInspector] = useState(true);
+  const [showMetaCard, setShowMetaCard] = useState(true);
 
   // External AI status
   const [aiLoading, setAiLoading] = useState(false);
@@ -721,6 +730,26 @@ export default function ArticleBuilder({
 
   const checklistCompleted = EDITORIAL_CHECKLIST_ITEMS.filter((c) => Boolean(checklist?.[c.id])).length;
 
+  const isFocusMode = !showBlockLibrary && !showInspector;
+  const builderGridClass =
+    showBlockLibrary && showInspector
+      ? "grid grid-cols-1 gap-5 lg:grid-cols-[235px_1fr_290px]"
+      : showBlockLibrary
+        ? "grid grid-cols-1 gap-5 lg:grid-cols-[240px_1fr]"
+        : showInspector
+          ? "grid grid-cols-1 gap-5 lg:grid-cols-[1fr_300px]"
+          : "mx-auto w-full max-w-5xl";
+
+  function toggleFocusMode() {
+    if (isFocusMode) {
+      setShowBlockLibrary(true);
+      setShowInspector(true);
+    } else {
+      setShowBlockLibrary(false);
+      setShowInspector(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       {/* Recoverable Autosave Banner */}
@@ -783,10 +812,54 @@ export default function ArticleBuilder({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden text-[11px] font-medium text-stone xl:inline">
+            <span className="hidden text-[11px] font-medium text-stone 2xl:inline">
               {metrics.wordCount} kata · {metrics.readingTimeMinutes} mnt ·{" "}
               <span className="text-gold-deep">{autosaveStatus}</span>
             </span>
+
+            {activeTab === "builder" && (
+              <div className="hidden items-center gap-1 rounded-xl border border-cream-line bg-cream-soft/70 p-1 lg:flex">
+                <button
+                  type="button"
+                  onClick={() => setShowBlockLibrary((v) => !v)}
+                  title={showBlockLibrary ? "Sembunyikan Panel Blok Kiri" : "Tampilkan Panel Blok Kiri"}
+                  className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                    showBlockLibrary
+                      ? "bg-brand-surfaceLowest text-ink shadow-sm"
+                      : "text-stone hover:text-ink"
+                  }`}
+                >
+                  <PanelLeft size={13} />
+                  <span>Blok</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowInspector((v) => !v)}
+                  title={showInspector ? "Sembunyikan Inspector Kanan" : "Tampilkan Inspector Kanan"}
+                  className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                    showInspector
+                      ? "bg-brand-surfaceLowest text-ink shadow-sm"
+                      : "text-stone hover:text-ink"
+                  }`}
+                >
+                  <PanelRight size={13} />
+                  <span>Properti</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleFocusMode}
+                  title={isFocusMode ? "Keluar dari Mode Fokus Menulis" : "Mode Fokus (Perluas Area Menulis)"}
+                  className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                    isFocusMode
+                      ? "bg-ink text-cream shadow-sm"
+                      : "text-stone hover:text-ink"
+                  }`}
+                >
+                  {isFocusMode ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+                  <span>{isFocusMode ? "Normal" : "Fokus"}</span>
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -847,10 +920,11 @@ export default function ArticleBuilder({
         <input type="hidden" name="review_note" value={reviewNote} />
       </form>
 
-      {/* TAB 1: 3-PANEL DYNAMIC ARTICLE BUILDER */}
+      {/* TAB 1: DYNAMIC ARTICLE BUILDER */}
       {activeTab === "builder" && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_1fr_320px]">
+        <div className={builderGridClass}>
           {/* LEFT PANEL: BLOCK LIBRARY & TEMPLATES */}
+          {showBlockLibrary && (
           <aside className="space-y-4 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-110px)] lg:overflow-y-auto">
             {/* Template Switcher */}
             <div className="border-b border-cream-line pb-4">
@@ -935,11 +1009,42 @@ export default function ArticleBuilder({
               })}
             </div>
           </aside>
+          )}
 
           {/* CENTER PANEL: ARTICLE METADATA & BLOCK CANVAS */}
           <div className="min-w-0 space-y-5">
             {/* Article Core Metadata Card */}
             <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cream-line/80 pb-3">
+                <div className="min-w-0">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-ink">
+                    Identitas, Penulis &amp; Sampul Artikel
+                  </span>
+                  {!showMetaCard && (
+                    <p className="mt-0.5 truncate text-xs text-stone">
+                      {title || "Belum ada judul"} · {authorName || "Penulis belum dipilih"}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMetaCard((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-full border border-cream-line bg-cream-soft px-3 py-1 text-[11px] font-semibold text-ink transition hover:border-gold"
+                >
+                  {showMetaCard ? (
+                    <>
+                      <ChevronUp size={13} /> Ringkas Info
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown size={13} /> Buka Info &amp; Sampul
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {showMetaCard && (
+              <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-stone">
@@ -1522,6 +1627,8 @@ export default function ArticleBuilder({
                   </label>
                 </div>
               </div>
+              </>
+              )}
             </div>
 
             {/* Legacy Migration Notice */}
@@ -1585,7 +1692,7 @@ export default function ArticleBuilder({
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => handleDropOnBlock(block.id, e)}
                       onClick={() => setSelectedBlockId(block.id)}
-                      className={`group rounded-2xl border bg-brand-surfaceLowest p-4 transition ${
+                      className={`group rounded-2xl border bg-brand-surfaceLowest p-5 transition ${
                         isSelected
                           ? "border-gold-deep ring-2 ring-gold/25 shadow-md"
                           : "border-cream-line hover:border-stone/40 shadow-sm"
@@ -1660,7 +1767,7 @@ export default function ArticleBuilder({
                       {/* Inline Quick Editing on Canvas */}
                       {block.type === "paragraph" ? (
                         <textarea
-                          rows={3}
+                          rows={4}
                           value={block.data?.text || ""}
                           onChange={(e) =>
                             updateBlockById({
@@ -1669,7 +1776,7 @@ export default function ArticleBuilder({
                             })
                           }
                           placeholder="Tulis paragraf berita di sini..."
-                          className={`w-full resize-y rounded-xl border border-transparent bg-cream-soft/40 p-2.5 text-sm leading-relaxed text-ink focus:border-gold focus:bg-brand-surfaceLowest focus:outline-none ${
+                          className={`w-full resize-y rounded-xl border border-transparent bg-cream-soft/40 p-3 text-sm leading-relaxed text-ink focus:border-gold focus:bg-brand-surfaceLowest focus:outline-none ${
                             block.data?.lead ? "font-medium" : ""
                           }`}
                         />
@@ -1688,13 +1795,28 @@ export default function ArticleBuilder({
                           }`}
                         />
                       ) : (
-                        <div className="rounded-xl bg-cream-soft/60 px-3.5 py-2.5 text-xs text-stone">
-                          <span className="font-semibold text-ink">
-                            {block.data?.title || block.data?.quote || block.data?.claim || block.data?.place || def?.label}
-                          </span>
-                          <span className="ml-2 text-[11px] text-stone-light">
-                            — Klik blok ini untuk mengedit detailnya di Panel Kanan
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream-soft/60 px-3.5 py-2.5 text-xs text-stone">
+                          <div>
+                            <span className="font-semibold text-ink">
+                              {block.data?.title || block.data?.quote || block.data?.claim || block.data?.place || def?.label}
+                            </span>
+                            <span className="ml-2 text-[11px] text-stone-light">
+                              — Edit detail di Panel Properti Kanan
+                            </span>
+                          </div>
+                          {!showInspector && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedBlockId(block.id);
+                                setShowInspector(true);
+                              }}
+                              className="rounded-full bg-brand-surfaceLowest px-2.5 py-1 text-[10px] font-semibold text-ink shadow-sm hover:text-gold-deep"
+                            >
+                              Buka Properti
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1705,9 +1827,11 @@ export default function ArticleBuilder({
           </div>
 
           {/* RIGHT PANEL: DYNAMIC BLOCK INSPECTOR */}
+          {showInspector && (
           <aside className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-4 shadow-sm lg:sticky lg:top-20 lg:max-h-[calc(100vh-110px)] lg:overflow-y-auto">
             <BlockInspector block={selectedBlock} onChange={updateBlockById} />
           </aside>
+          )}
         </div>
       )}
 
