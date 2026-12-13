@@ -564,7 +564,11 @@ export default function ArticleBuilder({
       const json = await res.json();
       setAiResponse(json);
     } catch {
-      setAiResponse({ available: false, message: "Gagal menghubungi layanan asisten editorial." });
+      setAiResponse({
+        available: false,
+        statusLabel: "Gagal Terhubung",
+        message: "Gagal menghubungi layanan asisten editorial.",
+      });
     } finally {
       setAiLoading(false);
     }
@@ -1734,7 +1738,9 @@ export default function ArticleBuilder({
                   }`}
                 >
                   <p className="font-bold">
-                    {aiResponse.available ? `Provider: ${aiResponse.provider}` : "Status: Belum Dikonfigurasi"}
+                    {aiResponse.available
+                      ? `Provider: ${aiResponse.provider}`
+                      : `Status: ${aiResponse.statusLabel || "Belum Dikonfigurasi"}`}
                   </p>
                   <p className="mt-1 whitespace-pre-line">{aiResponse.message || aiResponse.suggestion}</p>
                 </div>
