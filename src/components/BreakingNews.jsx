@@ -3,7 +3,7 @@ import { getHomepageFeed } from "@/lib/data";
 
 export default async function BreakingNews() {
   const { breaking } = await getHomepageFeed();
-  const items = breaking && breaking.length > 0 ? breaking : [];
+  const items = Array.isArray(breaking) ? breaking.slice(0, 5) : [];
 
   if (items.length === 0) return null;
 

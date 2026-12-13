@@ -132,21 +132,34 @@ async function queryArticlesWithFallback(runQuery) {
   return extRes;
 }
 
+function getArticleRecencyMs(article) {
+  const updatedMs = article?.updated_at ? Date.parse(article.updated_at) || 0 : 0;
+  const publishedMs = article?.published_at ? Date.parse(article.published_at) || 0 : 0;
+  return Math.max(updatedMs, publishedMs);
+}
+
+function pickLatestBreaking(articles, limit = 5) {
+  return [...(articles || [])]
+    .filter((a) => a?.is_breaking)
+    .sort((a, b) => getArticleRecencyMs(b) - getArticleRecencyMs(a))
+    .slice(0, limit);
+}
+
 // ---------------------------------------------------------------------
 // ARTICLES
 // ---------------------------------------------------------------------
 
 export async function getHomepageFeed() {
   if (!isSupabaseConfigured) {
-    const sorted = [...mockArticles].sort(
-      (a, b) => new Date(b.published_at) - new Date(a.published_at)
-    );
+    const normalizedMock = [...mockArticles]
+      .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
+      .map(normalizeMockArticle);
     return {
-      featured: sorted.find((a) => a.is_featured) || sorted[0],
-      supporting: sorted.filter((a) => !a.is_featured).slice(0, 3).map(normalizeMockArticle),
-      breaking: sorted.filter((a) => a.is_breaking).map(normalizeMockArticle),
-      latest: sorted.map(normalizeMockArticle),
-      mostRead: [...sorted].sort((a, b) => b.view_count - a.view_count).slice(0, 5).map(normalizeMockArticle),
+      featured: normalizedMock.find((a) => a.is_featured) || normalizedMock[0],
+      supporting: normalizedMock.filter((a) => !a.is_featured).slice(0, 3),
+      breaking: pickLatestBreaking(normalizedMock, 5),
+      latest: normalizedMock,
+      mostRead: [...normalizedMock].sort((a, b) => b.view_count - a.view_count).slice(0, 5),
     };
   }
 
@@ -169,22 +182,22 @@ export async function getHomepageFeed() {
   return {
     featured: normalized.find((a) => a.is_featured) || normalized[0],
     supporting: normalized.filter((a) => !a.is_featured).slice(0, 3),
-    breaking: normalized.filter((a) => a.is_breaking),
+    breaking: pickLatestBreaking(normalized, 5),
     latest: normalized,
     mostRead: [...normalized].sort((a, b) => (b.view_count || 0) - (a.view_count || 0)).slice(0, 5),
   };
 }
 // small helper so we can reuse the mock branch above from within the try/catch shape
 getHomepageFeed.__fallback = () => {
-  const sorted = [...mockArticles].sort(
-    (a, b) => new Date(b.published_at) - new Date(a.published_at)
-  );
+  const normalizedMock = [...mockArticles]
+    .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
+    .map(normalizeMockArticle);
   return {
-    featured: normalizeMockArticle(sorted.find((a) => a.is_featured) || sorted[0]),
-    supporting: sorted.filter((a) => !a.is_featured).slice(0, 3).map(normalizeMockArticle),
-    breaking: sorted.filter((a) => a.is_breaking).map(normalizeMockArticle),
-    latest: sorted.map(normalizeMockArticle),
-    mostRead: [...sorted].sort((a, b) => b.view_count - a.view_count).slice(0, 5).map(normalizeMockArticle),
+    featured: normalizedMock.find((a) => a.is_featured) || normalizedMock[0],
+    supporting: normalizedMock.filter((a) => !a.is_featured).slice(0, 3),
+    breaking: pickLatestBreaking(normalizedMock, 5),
+    latest: normalizedMock,
+    mostRead: [...normalizedMock].sort((a, b) => b.view_count - a.view_count).slice(0, 5),
   };
 };
 
