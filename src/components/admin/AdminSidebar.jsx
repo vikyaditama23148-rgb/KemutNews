@@ -21,6 +21,11 @@ import {
   PanelLeftOpen,
   Menu,
   X,
+  Layers,
+  Network,
+  UserCheck,
+  ArrowRightLeft,
+  Shield,
 } from "lucide-react";
 import LogoutButton from "./LogoutButton";
 import ThemeToggle from "../ThemeToggle";
@@ -32,14 +37,19 @@ const NAV = [
   { label: "Artikel", href: "/admin/artikel", icon: Newspaper },
   { label: "Alur Editorial", href: "/admin/editorial", icon: GitPullRequest },
   { label: "Template Artikel", href: "/admin/template", icon: LayoutTemplate },
+  { label: "Klaster Topik", href: "/admin/topik", icon: Layers },
+  { label: "Entitas Graph", href: "/admin/entitas", icon: Network },
+  { label: "Penulis", href: "/admin/penulis", icon: UserCheck },
   { label: "Media Library", href: "/admin/media", icon: FolderOpen },
-  { label: "Analitik & SEO", href: "/admin/analitik", icon: BarChart3 },
+  { label: "Analitik & GSC", href: "/admin/analitik", icon: BarChart3 },
+  { label: "SEO & Redirect", href: "/admin/seo", icon: ArrowRightLeft },
   { label: "Kategori", href: "/admin/kategori", icon: Tag },
   { label: "Tokoh KEMUT", href: "/admin/tokoh", icon: Users },
   { label: "Video", href: "/admin/video", icon: Video },
   { label: "Galeri", href: "/admin/galeri", icon: ImageIcon },
   { label: "Agenda", href: "/admin/agenda", icon: CalendarDays },
   { label: "Komentar", href: "/admin/komentar", icon: MessageCircle },
+  { label: "Hak Akses", href: "/admin/pengguna", icon: Shield },
 ];
 
 export default function AdminSidebar({ userEmail, pendingComments = 0 }) {

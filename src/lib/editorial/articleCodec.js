@@ -233,6 +233,25 @@ export function hydrateArticleEditorialData(row) {
         : Array.isArray(envelope?.collaborators)
           ? envelope.collaborators
           : [],
+    division: row.division ?? envelope?.division ?? "newsroom",
+    article_type: row.article_type ?? envelope?.article_type ?? "straight_news",
+    focus_keyword: row.focus_keyword ?? envelope?.focus_keyword ?? "",
+    language: row.language ?? envelope?.language ?? "id",
+    robots_directive: row.robots_directive ?? envelope?.robots_directive ?? "index, follow",
+    topic_slugs:
+      Array.isArray(row.topic_slugs) && row.topic_slugs.length > 0
+        ? row.topic_slugs
+        : Array.isArray(envelope?.topic_slugs)
+          ? envelope.topic_slugs
+          : [],
+    entity_slugs:
+      Array.isArray(row.entity_slugs) && row.entity_slugs.length > 0
+        ? row.entity_slugs
+        : Array.isArray(envelope?.entity_slugs)
+          ? envelope.entity_slugs
+          : [],
+    translation_slug: row.translation_slug ?? envelope?.translation_slug ?? "",
+    translation_lang: row.translation_lang ?? envelope?.translation_lang ?? "",
     blocks,
     cleanContent,
   };

@@ -4,30 +4,36 @@ import NotificationOptIn from "./NotificationOptIn";
 
 const COLUMNS = [
   {
-    title: "KEMUTNEWS",
+    title: "Ekosistem KEMUTNEWS",
     links: [
       { label: "Tentang Kami", href: "/tentang" },
       { label: "Redaksi", href: "/redaksi" },
+      { label: "Tim Penulis", href: "/penulis" },
+      { label: "Knowledge Center", href: "/pengetahuan" },
+      { label: "Opini & Editorial", href: "/opini" },
       { label: "Kontak", href: "/kontak" },
     ],
   },
   {
-    title: "Kanal Berita Utama",
+    title: "Kanal Berita & Pengetahuan",
     links: [
       { label: "Kabar KEMUT", href: "/kategori/kabar-kemut" },
       { label: "Kegiatan", href: "/kategori/kegiatan" },
-      { label: "Tokoh", href: "/tokoh" },
-      { label: "Cerita", href: "/kategori/cerita" },
-      { label: "Galeri", href: "/galeri" },
+      { label: "Klaster Topik", href: "/topik" },
+      { label: "Indeks Entitas", href: "/entitas" },
+      { label: "Tokoh KEMUT", href: "/tokoh" },
+      { label: "Galeri & Agenda", href: "/agenda" },
     ],
   },
   {
-    title: "Layanan Redaksi & Standar",
+    title: "Standar Jurnalistik & Etika",
     links: [
-      { label: "Agenda", href: "/agenda" },
-      { label: "Pengumuman", href: "/pengumuman" },
-      { label: "Kebijakan Privasi", href: "/privasi" },
-      { label: "Ketentuan", href: "/ketentuan" },
+      { label: "Pedoman Pemberitaan", href: "/pedoman-pemberitaan" },
+      { label: "Kebijakan Cek Fakta", href: "/cek-fakta" },
+      { label: "Koreksi & Hak Jawab", href: "/koreksi-dan-hak-jawab" },
+      { label: "Kebijakan AI Editorial", href: "/kebijakan-ai" },
+      { label: "Kebijakan Iklan", href: "/kebijakan-iklan" },
+      { label: "Privasi & Ketentuan", href: "/privasi" },
     ],
   },
 ];

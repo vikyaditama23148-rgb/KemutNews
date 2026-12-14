@@ -430,6 +430,104 @@ export const SYSTEM_TEMPLATES = [
       }),
     ],
   },
+  {
+    key: "knowledge_reference",
+    name: "Knowledge Center & Referensi",
+    articleType: "reference_article",
+    recommendedLength: "800–2.000 kata",
+    description: "Artikel ensiklopedia, sejarah daerah, dokumentasi budaya, atau explainer terverifikasi sumber primer.",
+    categorySlugs: ["pengetahuan", "ensiklopedia-madura", "sejarah-indonesia", "kebudayaan-nusantara", "sains-pengetahuan", "istilah-definisi", "dokumentasi-daerah"],
+    buildBlocks: () => [
+      createBlock("article_summary", {
+        data: {
+          title: "Ringkasan Topik",
+          text: "Definisi inti dan gambaran menyeluruh topik pengetahuan secara objektif, ringkas, dan berbasis sumber kredibel.",
+        },
+      }),
+      createBlock("fact_box", {
+        data: {
+          title: "Data & Identitas Pokok",
+          facts: [
+            { label: "Topik / Subjek", value: "" },
+            { label: "Wilayah / Konteks", value: "" },
+            { label: "Periode / Era", value: "" },
+          ],
+        },
+      }),
+      createBlock("heading", { data: { text: "Latar Sejarah & Asal-Usul" } }),
+      createBlock("paragraph", {
+        data: { text: "Paparkan konteks historis, dokumentasi awal, dan perkembangan topik berdasarkan literatur atau arsip resmi." },
+      }),
+      createBlock("heading", { data: { text: "Penjelasan & Struktur Konsep" } }),
+      createBlock("paragraph", {
+        data: { text: "Uraikan bagian-bagian penting, karakteristik, dan makna budaya atau keilmuan secara sistematis." },
+      }),
+      createBlock("timeline", {
+        data: {
+          title: "Kronologi Penting",
+          events: [
+            { date: "Periode Awal", title: "Dokumentasi Pertama", description: "Catatan penting dari sumber resmi." },
+            { date: "Perkembangan Modern", title: "Pelestarian & Relevansi", description: "Kondisi atau praktik saat ini." },
+          ],
+        },
+      }),
+      createBlock("source_reference", {
+        data: {
+          title: "Daftar Pustaka & Rujukan Primer",
+          sources: [
+            { label: "Sumber Primer / Buku / Arsip Resmi", url: "", note: "Tambahkan rujukan yang dapat diverifikasi." },
+          ],
+        },
+      }),
+    ],
+  },
+  {
+    key: "opinion_editorial",
+    name: "Opini, Kolom Ahli & Editorial",
+    articleType: "opinion",
+    recommendedLength: "600–1.200 kata",
+    description: "Esai pendapat, perspektif pendidikan/teknologi/budaya, dan tajuk rencana redaksi dengan label opini tegas.",
+    categorySlugs: ["opini", "editorial", "perspektif", "kolom"],
+    buildBlocks: () => [
+      createBlock("callout", {
+        data: {
+          title: "Catatan Perspektif",
+          tone: "info",
+          text: "Tulisan ini merupakan opini atau analisis perspektif penulis yang disajikan terpisah dari laporan berita faktual.",
+        },
+      }),
+      createBlock("paragraph", {
+        data: {
+          lead: true,
+          text: "Tesis utama penulis yang merumuskan persoalan penting dan sudut pandang yang ingin ditawarkan kepada pembaca.",
+        },
+      }),
+      createBlock("heading", { data: { text: "Akar Masalah yang Perlu Dicermati" } }),
+      createBlock("paragraph", {
+        data: { text: "Uraikan argumen berbasis fakta lapangan, data publik, atau pengamatan langsung yang mendukung pandangan Anda." },
+      }),
+      createBlock("pull_quote", {
+        data: {
+          quote: "Gagasan utama yang paling mewakili sikap editorial atau esai ini.",
+          speaker: "Penulis",
+          role: "Opini / Kolom",
+        },
+      }),
+      createBlock("heading", { data: { text: "Gagasan Solusi & Arah ke Depan" } }),
+      createBlock("bullet_list", {
+        data: {
+          title: "Langkah Konstruktif yang Direkomendasikan",
+          items: [
+            "Rekomendasi kebijakan atau praktik komunitas pertama.",
+            "Rekomendasi kedua yang realistis dijalankan.",
+          ],
+        },
+      }),
+      createBlock("paragraph", {
+        data: { text: "Penutup reflektif yang mengajak dialog sehat di ruang publik." },
+      }),
+    ],
+  },
 ];
 
 export function matchTemplateForCategorySlug(categorySlug) {

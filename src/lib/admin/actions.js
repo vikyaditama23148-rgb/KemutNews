@@ -144,6 +144,14 @@ export async function createArticleAction(formData) {
 
   const { core, extended, editorialStatus } = buildArticlePayload(formData);
   const editorial = parseEditorialPayload(formData);
+  const canPublish = await checkPublishPermission(supabase, user.email);
+  if (!canPublish && ["published", "scheduled"].includes(editorialStatus)) {
+    redirect(
+      `/admin/artikel/baru?error=${encodeURIComponent(
+        "Peran akun Anda hanya memiliki izin menyimpan Draft atau mengirim ke tahap In Review."
+      )}`
+    );
+  }
   const authorRole = formData.get("author_role")?.toString() || editorial?.author_role || "";
   const authorId = await resolveAuthorId(supabase, formData.get("author_name")?.toString(), authorRole);
   const reviewNote = formData.get("review_note")?.toString().trim() || "";
@@ -234,6 +242,14 @@ export async function updateArticleAction(id, formData) {
 
   const { core, extended, editorialStatus } = buildArticlePayload(formData);
   const editorial = parseEditorialPayload(formData);
+  const canPublish = await checkPublishPermission(supabase, user.email);
+  if (!canPublish && ["published", "scheduled"].includes(editorialStatus)) {
+    redirect(
+      `/admin/artikel/${id}?error=${encodeURIComponent(
+        "Peran akun Anda hanya memiliki izin menyimpan Draft atau mengirim ke tahap In Review."
+      )}`
+    );
+  }
   const authorRole = formData.get("author_role")?.toString() || editorial?.author_role || "";
   const authorId = await resolveAuthorId(supabase, formData.get("author_name")?.toString(), authorRole);
   const slug = slugify(formData.get("slug")?.toString() || core.title || "");
@@ -675,10 +691,17 @@ export async function deleteCommentAction(id) {
 // ---------------------------------------------------------------------
 
 function buildCategoryPayload(formData) {
-  return {
+  const core = {
     name: formData.get("name")?.toString().trim(),
     description: formData.get("description")?.toString().trim() || null,
   };
+  const extended = {
+    ...core,
+    seo_title: formData.get("seo_title")?.toString().trim() || null,
+    meta_description: formData.get("meta_description")?.toString().trim() || null,
+    division: formData.get("division")?.toString().trim() || "newsroom",
+  };
+  return { core, extended };
 }
 
 export async function createCategoryAction(formData) {
@@ -689,11 +712,15 @@ export async function createCategoryAction(formData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
-  const payload = buildCategoryPayload(formData);
-  let slug = slugify(formData.get("slug")?.toString() || payload.name || "");
+  const { core, extended } = buildCategoryPayload(formData);
+  let slug = slugify(formData.get("slug")?.toString() || core.name || "");
   if (!slug) slug = `kategori-${Date.now()}`;
 
-  const { error } = await supabase.from("categories").insert({ ...payload, slug });
+  let { error } = await supabase.from("categories").insert({ ...extended, slug });
+  if (error && /column|schema cache/i.test(error.message || "")) {
+    const res = await supabase.from("categories").insert({ ...core, slug });
+    error = res.error;
+  }
 
   if (error) {
     redirect(`/admin/kategori/baru?error=${encodeURIComponent(error.message)}`);
@@ -712,10 +739,14 @@ export async function updateCategoryAction(id, formData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
-  const payload = buildCategoryPayload(formData);
-  const slug = slugify(formData.get("slug")?.toString() || payload.name || "");
+  const { core, extended } = buildCategoryPayload(formData);
+  const slug = slugify(formData.get("slug")?.toString() || core.name || "");
 
-  const { error } = await supabase.from("categories").update({ ...payload, slug }).eq("id", id);
+  let { error } = await supabase.from("categories").update({ ...extended, slug }).eq("id", id);
+  if (error && /column|schema cache/i.test(error.message || "")) {
+    const res = await supabase.from("categories").update({ ...core, slug }).eq("id", id);
+    error = res.error;
+  }
 
   if (error) {
     redirect(`/admin/kategori/${id}?error=${encodeURIComponent(error.message)}`);
@@ -795,6 +826,319 @@ export async function saveTemplateAction(formData) {
   revalidatePath("/admin/template");
   revalidatePath("/admin/artikel/baru");
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// RBAC HELPER
+// ---------------------------------------------------------------------
+
+async function checkPublishPermission(supabase, userEmail) {
+  if (!userEmail) return false;
+  try {
+    const { data, error } = await supabase
+      .from("newsroom_roles")
+      .select("can_publish")
+      .ilike("email", userEmail)
+      .maybeSingle();
+    if (error || !data) return true;
+    return Boolean(data.can_publish);
+  } catch {
+    return true;
+  }
+}
+
+// ---------------------------------------------------------------------
+// TOPIC CLUSTERS (Topical Authority)
+// ---------------------------------------------------------------------
+
+export async function upsertTopicAction(formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const name = formData.get("name")?.toString().trim();
+  const slug = slugify(formData.get("slug")?.toString() || name || "");
+  const description = formData.get("description")?.toString().trim() || "";
+  const division = formData.get("division")?.toString().trim() || "knowledge";
+  const seo_title = formData.get("seo_title")?.toString().trim() || null;
+  const meta_description = formData.get("meta_description")?.toString().trim() || null;
+  const subtopicsRaw = formData.get("subtopics")?.toString() || "";
+  const subtopics = subtopicsRaw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (!name || !slug) {
+    redirect(`/admin/topik?error=${encodeURIComponent("Nama dan slug topik wajib diisi.")}`);
+  }
+
+  const { error } = await supabase.from("topics").upsert(
+    {
+      slug,
+      name,
+      description,
+      division,
+      subtopics,
+      seo_title,
+      meta_description,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "slug" }
+  );
+
+  if (error) {
+    redirect(`/admin/topik?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin/topik");
+  revalidatePath("/topik");
+  revalidatePath(`/topik/${slug}`);
+  redirect("/admin/topik?saved=1");
+}
+
+export async function deleteTopicAction(id) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const { error } = await supabase.from("topics").delete().eq("id", id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/topik");
+  revalidatePath("/topik");
+}
+
+// ---------------------------------------------------------------------
+// KNOWLEDGE ENTITIES
+// ---------------------------------------------------------------------
+
+export async function upsertEntityAction(formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const name = formData.get("name")?.toString().trim();
+  const slug = slugify(formData.get("slug")?.toString() || name || "");
+  const entity_type = formData.get("entity_type")?.toString().trim() || "concept";
+  const summary = formData.get("summary")?.toString().trim() || "";
+  const description = formData.get("description")?.toString().trim() || "";
+
+  if (!name || !slug) {
+    redirect(`/admin/entitas?error=${encodeURIComponent("Nama dan slug entitas wajib diisi.")}`);
+  }
+
+  const { error } = await supabase.from("entities").upsert(
+    {
+      slug,
+      name,
+      entity_type,
+      summary,
+      description,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "slug" }
+  );
+
+  if (error) {
+    redirect(`/admin/entitas?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin/entitas");
+  revalidatePath("/entitas");
+  revalidatePath(`/entitas/${slug}`);
+  redirect("/admin/entitas?saved=1");
+}
+
+export async function deleteEntityAction(id) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const { error } = await supabase.from("entities").delete().eq("id", id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/entitas");
+  revalidatePath("/entitas");
+}
+
+// ---------------------------------------------------------------------
+// AUTHOR AUTHORITY PROFILES
+// ---------------------------------------------------------------------
+
+export async function upsertAuthorProfileAction(formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const rawName = formData.get("name")?.toString().trim();
+  if (!rawName) {
+    redirect(`/admin/penulis?error=${encodeURIComponent("Nama penulis wajib diisi.")}`);
+  }
+
+  const member = findEditorialMember(rawName);
+  const name = member ? member.name : rawName;
+  const role = member ? member.role : formData.get("role")?.toString().trim() || "Penulis";
+  const slug = slugify(formData.get("slug")?.toString() || name);
+  const bio = formData.get("bio")?.toString().trim() || null;
+  const avatar_url = formData.get("avatar_url")?.toString().trim() || null;
+  const expertise = formData.get("expertise")?.toString().trim() || null;
+  const affiliation = formData.get("affiliation")?.toString().trim() || null;
+  const credentials = formData.get("credentials")?.toString().trim() || null;
+
+  const { data: existing } = await supabase
+    .from("authors")
+    .select("id")
+    .ilike("name", name)
+    .maybeSingle();
+
+  let error = null;
+  const extendedPayload = { name, role, bio, avatar_url, slug, expertise, affiliation, credentials };
+  const corePayload = { name, role, bio, avatar_url };
+
+  if (existing?.id) {
+    const res = await supabase.from("authors").update(extendedPayload).eq("id", existing.id);
+    error = res.error;
+    if (error && /column|schema cache/i.test(error.message || "")) {
+      const fb = await supabase.from("authors").update(corePayload).eq("id", existing.id);
+      error = fb.error;
+    }
+  } else {
+    const res = await supabase.from("authors").insert(extendedPayload);
+    error = res.error;
+    if (error && /column|schema cache/i.test(error.message || "")) {
+      const fb = await supabase.from("authors").insert(corePayload);
+      error = fb.error;
+    }
+  }
+
+  if (error) {
+    redirect(`/admin/penulis?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin/penulis");
+  revalidatePath("/penulis");
+  revalidatePath(`/penulis/${slug}`);
+  revalidatePath("/redaksi");
+  redirect("/admin/penulis?saved=1");
+}
+
+// ---------------------------------------------------------------------
+// SEO REDIRECTS
+// ---------------------------------------------------------------------
+
+export async function createRedirectAction(formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  let source_path = formData.get("source_path")?.toString().trim() || "";
+  let target_path = formData.get("target_path")?.toString().trim() || "";
+  const status_code = Number(formData.get("status_code")) === 302 ? 302 : 301;
+
+  if (source_path && !source_path.startsWith("/")) source_path = `/${source_path}`;
+  if (target_path && !target_path.startsWith("/") && !/^https?:\/\//i.test(target_path)) {
+    target_path = `/${target_path}`;
+  }
+
+  if (!source_path || !target_path || source_path === target_path) {
+    redirect(`/admin/seo?error=${encodeURIComponent("Path asal dan tujuan redirect tidak valid.")}`);
+  }
+
+  const { error } = await supabase.from("redirects").upsert(
+    {
+      source_path,
+      target_path,
+      status_code,
+      is_active: true,
+    },
+    { onConflict: "source_path" }
+  );
+
+  if (error) {
+    redirect(`/admin/seo?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin/seo");
+  redirect("/admin/seo?saved=1");
+}
+
+export async function deleteRedirectAction(id) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const { error } = await supabase.from("redirects").delete().eq("id", id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/seo");
+}
+
+// ---------------------------------------------------------------------
+// NEWSROOM ROLES (RBAC)
+// ---------------------------------------------------------------------
+
+export async function upsertNewsroomRoleAction(formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const email = formData.get("email")?.toString().trim().toLowerCase();
+  const display_name = formData.get("display_name")?.toString().trim() || null;
+  const role_key = formData.get("role_key")?.toString().trim() || "editor";
+  const can_publish = formData.get("can_publish") === "on";
+  const notes = formData.get("notes")?.toString().trim() || null;
+
+  if (!email) {
+    redirect(`/admin/pengguna?error=${encodeURIComponent("Email akun redaksi wajib diisi.")}`);
+  }
+
+  const { error } = await supabase.from("newsroom_roles").upsert(
+    {
+      email,
+      display_name,
+      role_key,
+      can_publish,
+      notes,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "email" }
+  );
+
+  if (error) {
+    redirect(`/admin/pengguna?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin/pengguna");
+  redirect("/admin/pengguna?saved=1");
+}
+
+export async function deleteNewsroomRoleAction(id) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const { error } = await supabase.from("newsroom_roles").delete().eq("id", id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/pengguna");
 }
 
 export async function deleteTemplateAction(id) {

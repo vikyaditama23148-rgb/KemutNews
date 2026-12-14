@@ -1,34 +1,53 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getArticlesByCategory, getCategoryBySlug, getCategories, getHomepageFeed } from "@/lib/data";
+import {
+  getPaginatedArticlesByCategory,
+  getCategoryBySlug,
+  getCategories,
+  getHomepageFeed,
+  getPublicTopics,
+} from "@/lib/data";
+import { SITE_URL } from "@/lib/siteConfig";
 import NewsCard from "@/components/NewsCard";
 import TrendingSidebar from "@/components/TrendingSidebar";
 
 // Selalu ambil data terbaru — jangan bekukan daftar artikel per kategori
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata({ params, searchParams }) {
   const category = await getCategoryBySlug(params.slug);
   if (!category) return {};
-  return { title: category.name, description: category.description };
+  const pageNum = Math.max(1, Number(searchParams?.page) || 1);
+  const baseCanonical = `${SITE_URL}/kategori/${category.slug}`;
+  const canonical = pageNum > 1 ? `${baseCanonical}?page=${pageNum}` : baseCanonical;
+
+  return {
+    title: category.seo_title || (pageNum > 1 ? `${category.name} — Halaman ${pageNum}` : category.name),
+    description: category.meta_description || category.description,
+    alternates: { canonical },
+  };
 }
 
-export default async function CategoryPage({ params }) {
+export default async function CategoryPage({ params, searchParams }) {
   const category = await getCategoryBySlug(params.slug);
   if (!category) notFound();
 
-  const [articles, categories, { mostRead }] = await Promise.all([
-    getArticlesByCategory(params.slug),
+  const currentPage = Math.max(1, Number(searchParams?.page) || 1);
+
+  const [paginated, categories, { mostRead }, topics] = await Promise.all([
+    getPaginatedArticlesByCategory(params.slug, currentPage, 12),
     getCategories(),
     getHomepageFeed(),
+    getPublicTopics(),
   ]);
 
+  const { articles, total, page, totalPages } = paginated;
   const [featured, ...rest] = articles;
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-8">
       {/* Breadcrumb */}
-      <nav className="mb-4 text-xs text-brand-secondary">
+      <nav aria-label="Breadcrumb" className="mb-4 text-xs text-brand-secondary">
         <Link href="/" className="hover:text-brand-primary">
           Beranda
         </Link>
@@ -47,7 +66,7 @@ export default async function CategoryPage({ params }) {
           )}
         </div>
         <span className="hidden shrink-0 bg-brand-surfaceLow px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-brand-ink sm:block">
-          {articles.length} Berita
+          {total} Berita
         </span>
       </div>
 
@@ -59,33 +78,93 @@ export default async function CategoryPage({ params }) {
         <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
           {/* MAIN COLUMN */}
           <div className="min-w-0">
-            {/* Featured pertama, lebih besar */}
-            {featured && (
+            {/* Featured pertama (pada halaman 1), lebih besar */}
+            {featured && page === 1 && (
               <div className="mb-6">
                 <NewsCard article={featured} />
               </div>
             )}
 
             {/* Sisanya, grid */}
-            {rest.length > 0 && (
+            {(page === 1 ? rest : articles).length > 0 && (
               <>
                 <div className="mb-4 border-b border-brand-outlineVariant/40 pb-2">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-brand-secondary">
-                    Berita Lainnya
+                    {page === 1 ? "Berita Lainnya" : `Arsip Halaman ${page}`}
                   </h2>
                 </div>
                 <div className="grid gap-px bg-brand-outlineVariant/30 sm:grid-cols-2">
-                  {rest.map((article) => (
+                  {(page === 1 ? rest : articles).map((article) => (
                     <NewsCard key={article.slug} article={article} />
                   ))}
                 </div>
               </>
+            )}
+
+            {/* SEO-Friendly Pagination */}
+            {totalPages > 1 && (
+              <nav aria-label="Paginasi Kategori" className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-brand-outlineVariant/40 pt-5 text-xs font-semibold">
+                <div>
+                  {page > 1 ? (
+                    <Link
+                      href={page === 2 ? `/kategori/${category.slug}` : `/kategori/${category.slug}?page=${page - 1}`}
+                      rel="prev"
+                      className="rounded-full border border-brand-outlineVariant/50 bg-brand-surfaceLowest px-4 py-2 text-brand-ink hover:border-brand-primary hover:text-brand-primary"
+                    >
+                      ← Sebelumnya
+                    </Link>
+                  ) : (
+                    <span className="rounded-full border border-brand-outlineVariant/20 px-4 py-2 text-brand-secondary/50">
+                      ← Sebelumnya
+                    </span>
+                  )}
+                </div>
+
+                <span className="text-brand-secondary">
+                  Halaman <strong className="text-brand-ink">{page}</strong> dari {totalPages}
+                </span>
+
+                <div>
+                  {page < totalPages ? (
+                    <Link
+                      href={`/kategori/${category.slug}?page=${page + 1}`}
+                      rel="next"
+                      className="rounded-full border border-brand-outlineVariant/50 bg-brand-surfaceLowest px-4 py-2 text-brand-ink hover:border-brand-primary hover:text-brand-primary"
+                    >
+                      Berikutnya →
+                    </Link>
+                  ) : (
+                    <span className="rounded-full border border-brand-outlineVariant/20 px-4 py-2 text-brand-secondary/50">
+                      Berikutnya →
+                    </span>
+                  )}
+                </div>
+              </nav>
             )}
           </div>
 
           {/* SIDEBAR */}
           <aside className="flex flex-col gap-6">
             <TrendingSidebar articles={mostRead} />
+
+            {topics.length > 0 && (
+              <div className="bg-brand-surfaceLowest p-5 shadow-sm">
+                <h3 className="mb-3 border-b border-brand-outlineVariant/40 pb-3 text-[13px] font-bold uppercase tracking-wide text-brand-ink">
+                  Klaster Topik Utama
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {topics.slice(0, 6).map((t) => (
+                    <Link
+                      key={t.slug}
+                      href={`/topik/${t.slug}`}
+                      className="rounded-full bg-brand-surfaceLow px-3 py-1 text-xs font-semibold text-brand-ink hover:text-brand-primary"
+                    >
+                      {t.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="bg-brand-surfaceLowest p-5 shadow-sm">
               <h3 className="mb-3 border-b border-brand-outlineVariant/40 pb-3 text-[13px] font-bold uppercase tracking-wide text-brand-ink">

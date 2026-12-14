@@ -9,6 +9,9 @@ import { usePathname } from "next/navigation";
 const RESERVED_SLUGS = ["tokoh", "galeri", "video", "agenda"];
 
 const FIXED_TAIL = [
+  { label: "Knowledge Center", href: "/pengetahuan" },
+  { label: "Opini", href: "/opini" },
+  { label: "Topik", href: "/topik" },
   { label: "Tokoh", href: "/tokoh" },
   { label: "Galeri", href: "/galeri" },
   { label: "Video", href: "/video" },

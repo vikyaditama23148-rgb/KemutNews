@@ -3,7 +3,13 @@ import { hydrateArticleEditorialData } from "./editorial/articleCodec";
 import {
   resolveAuthorPresentation,
   normalizeCollaborators,
+  EDITORIAL_TEAM,
 } from "./editorial/editorialTeam";
+import {
+  DEFAULT_TOPIC_CLUSTERS,
+  DEFAULT_ENTITIES,
+  slugifyText,
+} from "./editorial/ecosystemConfig";
 import {
   articles as mockArticles,
   categories as mockCategories,
@@ -41,6 +47,15 @@ function normalizeMockArticle(a) {
     meta_description: a.meta_description || "",
     canonical_url: a.canonical_url || "",
     editorial_status: "published",
+    division: a.division || "newsroom",
+    article_type: a.article_type || "straight_news",
+    focus_keyword: a.focus_keyword || "",
+    language: a.language || "id",
+    robots_directive: a.robots_directive || "index, follow",
+    topic_slugs: a.topic_slugs || [],
+    entity_slugs: a.entity_slugs || [],
+    translation_slug: a.translation_slug || "",
+    translation_lang: a.translation_lang || "",
     sources: a.sources || [],
     update_history: a.update_history || [],
     blocks: a.blocks || [],
@@ -81,6 +96,15 @@ function normalizeDbArticle(row) {
     canonical_url: hydrated.canonical_url || "",
     editorial_status: hydrated.editorial_status || "published",
     template_key: hydrated.template_key || "",
+    division: hydrated.division || "newsroom",
+    article_type: hydrated.article_type || "straight_news",
+    focus_keyword: hydrated.focus_keyword || "",
+    language: hydrated.language || "id",
+    robots_directive: hydrated.robots_directive || "index, follow",
+    topic_slugs: hydrated.topic_slugs || [],
+    entity_slugs: hydrated.entity_slugs || [],
+    translation_slug: hydrated.translation_slug || "",
+    translation_lang: hydrated.translation_lang || "",
     sources: hydrated.sources || [],
     update_history: hydrated.update_history || [],
     scheduled_at: hydrated.scheduled_at || null,
@@ -287,6 +311,12 @@ export async function getRelatedArticles(categorySlug, excludeSlug, limit = 3) {
 
 export async function getCategories() {
   if (!isSupabaseConfigured) return mockCategories;
+  const ext = await supabase
+    .from("categories")
+    .select("slug, name, description, seo_title, meta_description, division");
+  if (!ext.error && Array.isArray(ext.data) && ext.data.length > 0) {
+    return ext.data;
+  }
   const { data, error } = await supabase.from("categories").select("slug, name, description");
   if (error) console.error("[KEMUTNEWS] getCategories error:", error);
   if (error || !data || data.length === 0) return mockCategories;
@@ -506,4 +536,278 @@ export async function getLatestArticlesForRss(limit = 30) {
   );
   if (error || !data) return [];
   return data.map(normalizeDbArticle).filter(isPublicArticleVisible);
+}
+
+// ---------------------------------------------------------------------
+// KEMUT NEWS 2.0 ECOSYSTEM QUERIES (Divisions, Pagination, Topics, Entities, Authors)
+// ---------------------------------------------------------------------
+
+export async function getAllPublicArticles(limit = 60) {
+  if (!isSupabaseConfigured) {
+    return [...mockArticles]
+      .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
+      .slice(0, limit)
+      .map(normalizeMockArticle);
+  }
+  const { data, error } = await queryArticlesWithFallback((sel) =>
+    supabase
+      .from("articles")
+      .select(sel)
+      .order("published_at", { ascending: false })
+      .limit(limit)
+  );
+  if (error || !data) {
+    return mockArticles.slice(0, limit).map(normalizeMockArticle);
+  }
+  return data.map(normalizeDbArticle).filter(isPublicArticleVisible);
+}
+
+export async function getPaginatedArticlesByCategory(categorySlug, page = 1, pageSize = 12) {
+  const all = await getArticlesByCategory(categorySlug);
+  const safePage = Math.max(1, Number(page) || 1);
+  const total = all.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.min(safePage, totalPages);
+  const start = (currentPage - 1) * pageSize;
+  return {
+    articles: all.slice(start, start + pageSize),
+    total,
+    page: currentPage,
+    pageSize,
+    totalPages,
+  };
+}
+
+export async function getArticlesByDivision(divisionId, limit = 30) {
+  const all = await getAllPublicArticles(80);
+  const knowledgeCategories = new Set([
+    "pengetahuan",
+    "ensiklopedia-madura",
+    "sejarah-indonesia",
+    "kebudayaan-nusantara",
+    "pendidikan",
+    "teknologi",
+    "teknologi-digital",
+    "sains-pengetahuan",
+    "istilah-definisi",
+    "panduan-tutorial",
+    "dokumentasi-daerah",
+  ]);
+  const opinionCategories = new Set(["opini", "editorial", "perspektif"]);
+  const featureCategories = new Set(["cerita", "feature", "investigasi", "laporan-khusus"]);
+
+  return all
+    .filter((a) => {
+      if (a.division === divisionId) return true;
+      const catSlug = a.category?.slug || "";
+      if (divisionId === "knowledge") {
+        return (
+          knowledgeCategories.has(catSlug) ||
+          ["explainer", "reference_article", "biography", "historical_documentation", "tutorial"].includes(a.article_type)
+        );
+      }
+      if (divisionId === "opinion") {
+        return opinionCategories.has(catSlug) || ["opinion", "editorial"].includes(a.article_type);
+      }
+      if (divisionId === "feature") {
+        return (
+          featureCategories.has(catSlug) ||
+          ["feature", "investigative_report", "interview", "special_report", "analysis"].includes(a.article_type)
+        );
+      }
+      return !a.division || a.division === "newsroom";
+    })
+    .slice(0, limit);
+}
+
+export async function getPublicTopics() {
+  let rows = DEFAULT_TOPIC_CLUSTERS;
+  if (isSupabaseConfigured) {
+    try {
+      const { data, error } = await supabase
+        .from("topics")
+        .select("slug, name, description, division, subtopics, seo_title, meta_description")
+        .order("name", { ascending: true });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        rows = data;
+      }
+    } catch {
+      // Fallback to default topic clusters when migration hasn't run
+    }
+  }
+
+  const articles = await getAllPublicArticles(80);
+  return rows.map((t) => {
+    const tSlug = String(t.slug || "").toLowerCase();
+    const tokens = tSlug.split("-").filter((w) => w.length >= 4);
+    const matching = articles.filter((a) => {
+      if (Array.isArray(a.topic_slugs) && a.topic_slugs.includes(t.slug)) return true;
+      const hay = `${a.title} ${a.excerpt} ${(a.tags || []).join(" ")} ${a.category?.name || ""}`.toLowerCase();
+      return tokens.some((tok) => hay.includes(tok));
+    });
+    return {
+      ...t,
+      subtopics: Array.isArray(t.subtopics) ? t.subtopics : [],
+      articleCount: matching.length,
+    };
+  });
+}
+
+export async function getTopicBySlug(slug) {
+  const topics = await getPublicTopics();
+  const topic = topics.find((t) => t.slug === slug);
+  if (!topic) return null;
+
+  const articles = await getAllPublicArticles(80);
+  const tokens = String(topic.slug || "").toLowerCase().split("-").filter((w) => w.length >= 4);
+  const relatedArticles = articles.filter((a) => {
+    if (Array.isArray(a.topic_slugs) && a.topic_slugs.includes(topic.slug)) return true;
+    const hay = `${a.title} ${a.excerpt} ${(a.tags || []).join(" ")} ${a.category?.name || ""}`.toLowerCase();
+    return tokens.some((tok) => hay.includes(tok));
+  });
+
+  return { topic, articles: relatedArticles };
+}
+
+export async function getPublicEntities() {
+  let rows = DEFAULT_ENTITIES;
+  if (isSupabaseConfigured) {
+    try {
+      const { data, error } = await supabase
+        .from("entities")
+        .select("slug, name, entity_type, summary, description, metadata")
+        .order("name", { ascending: true });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        rows = data;
+      }
+    } catch {
+      // Fallback to default entities
+    }
+  }
+
+  const articles = await getAllPublicArticles(80);
+  return rows.map((e) => {
+    const eName = String(e.name || "").toLowerCase();
+    const matching = articles.filter((a) => {
+      if (Array.isArray(a.entity_slugs) && a.entity_slugs.includes(e.slug)) return true;
+      const hay = `${a.title} ${a.excerpt} ${(a.tags || []).join(" ")}`.toLowerCase();
+      return eName.length >= 4 && hay.includes(eName);
+    });
+    return {
+      ...e,
+      articleCount: matching.length,
+    };
+  });
+}
+
+export async function getEntityBySlug(slug) {
+  const entities = await getPublicEntities();
+  const entity = entities.find((e) => e.slug === slug);
+  if (!entity) return null;
+
+  const articles = await getAllPublicArticles(80);
+  const eName = String(entity.name || "").toLowerCase();
+  const relatedArticles = articles.filter((a) => {
+    if (Array.isArray(a.entity_slugs) && a.entity_slugs.includes(entity.slug)) return true;
+    const hay = `${a.title} ${a.excerpt} ${(a.tags || []).join(" ")}`.toLowerCase();
+    return eName.length >= 4 && hay.includes(eName);
+  });
+
+  return { entity, articles: relatedArticles };
+}
+
+export async function getPublicAuthors() {
+  const articles = await getAllPublicArticles(100);
+  let dbAuthors = [];
+
+  if (isSupabaseConfigured) {
+    try {
+      const ext = await supabase
+        .from("authors")
+        .select("id, name, role, avatar_url, bio, slug, expertise, affiliation, credentials, social_links, joined_at");
+      if (!ext.error && Array.isArray(ext.data)) {
+        dbAuthors = ext.data;
+      } else {
+        const core = await supabase
+          .from("authors")
+          .select("id, name, role, avatar_url, bio");
+        if (!core.error && Array.isArray(core.data)) {
+          dbAuthors = core.data;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const map = new Map();
+
+  for (const member of EDITORIAL_TEAM) {
+    const slug = slugifyText(member.name);
+    map.set(member.name.toLowerCase(), {
+      slug,
+      name: member.name,
+      role: member.role,
+      bio: member.desc,
+      avatar_url: null,
+      expertise: member.shortBadge,
+      affiliation: "KEMUTNEWS",
+      credentials: "Tim Redaksi KEMUTNEWS",
+      social_links: {},
+      isEditorialTeam: true,
+      profileHref: member.href === "/redaksi/pimpinan-redaksi" ? member.href : `/penulis/${slug}`,
+    });
+  }
+
+  for (const row of dbAuthors) {
+    const key = String(row.name || "").trim().toLowerCase();
+    if (!key) continue;
+    const prev = map.get(key);
+    const resolved = resolveAuthorPresentation({
+      name: row.name,
+      role: row.role,
+      avatar_url: row.avatar_url,
+      affiliation: row.affiliation,
+    });
+    const slug = row.slug || prev?.slug || slugifyText(resolved.name);
+    map.set(key, {
+      ...prev,
+      slug,
+      name: resolved.name,
+      role: resolved.role,
+      bio: row.bio || prev?.bio || "",
+      avatar_url: row.avatar_url || prev?.avatar_url || null,
+      expertise: row.expertise || prev?.expertise || "",
+      affiliation: row.affiliation || resolved.affiliation || prev?.affiliation || "",
+      credentials: row.credentials || prev?.credentials || "",
+      social_links: row.social_links || {},
+      joined_at: row.joined_at || null,
+      isEditorialTeam: resolved.isEditorialTeam,
+      profileHref:
+        resolved.name === "Viky Aditama"
+          ? "/redaksi/pimpinan-redaksi"
+          : `/penulis/${slug}`,
+    });
+  }
+
+  return Array.from(map.values()).map((author) => {
+    const authorArticles = articles.filter(
+      (a) =>
+        a.author?.name?.toLowerCase() === author.name.toLowerCase() ||
+        (Array.isArray(a.collaborators) &&
+          a.collaborators.some((c) => c.name?.toLowerCase() === author.name.toLowerCase()))
+    );
+    return {
+      ...author,
+      articleCount: authorArticles.length,
+    };
+  });
+}
+
+export async function getPublicAuthorBySlug(slug) {
+  const authors = await getPublicAuthors();
+  const author = authors.find((a) => a.slug === slug);
+  if (!author) return null;
+  const articles = await getArticlesByAuthorName(author.name);
+  return { author, articles };
 }

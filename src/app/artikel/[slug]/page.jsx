@@ -24,6 +24,8 @@ import { formatDate, formatDateLong, formatReadingTime } from "@/lib/format";
 import { extractArticleHeadings } from "@/lib/headings";
 import { extractArticleHeadingsFromBlocks } from "@/lib/editorial/articleCodec";
 import { sanitizeUrl } from "@/lib/editorial/blockSchema";
+import { getDivisionMeta, getArticleTypeMeta } from "@/lib/editorial/ecosystemConfig";
+import { slugifyText } from "@/lib/editorial/ecosystemConfig";
 import ShareBar from "@/components/ShareBar";
 import CommentForm from "@/components/CommentForm";
 import CommentList from "@/components/CommentList";
@@ -46,15 +48,33 @@ export async function generateMetadata({ params }) {
   const seoTitle = article.seo_title || article.title;
   const metaDesc = article.meta_description || article.excerpt;
   const canonical = article.canonical_url || url;
+  const isNoIndex = String(article.robots_directive || "").includes("noindex");
+  const currentLang = article.language === "en" ? "en" : "id";
+  const hasVerifiedTranslation =
+    Boolean(article.translation_slug?.trim()) && Boolean(article.translation_lang?.trim());
+
+  const alternates = {
+    canonical,
+    ...(hasVerifiedTranslation
+      ? {
+          languages: {
+            [currentLang]: url,
+            [article.translation_lang]: `/artikel/${article.translation_slug.trim()}`,
+          },
+        }
+      : {}),
+  };
 
   return {
     title: seoTitle,
     description: metaDesc,
-    alternates: { canonical },
+    alternates,
+    ...(isNoIndex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: seoTitle,
       description: metaDesc,
       url,
+      locale: currentLang === "en" ? "en_US" : "id_ID",
       type: "article",
       publishedTime: article.published_at,
       ...(article.updated_at ? { modifiedTime: article.updated_at } : {}),
@@ -96,7 +116,18 @@ export default async function ArticlePage({ params }) {
   const authorAffiliation = article.author?.affiliation || "";
   const authorHref = isVerifiedAuthor(authorName)
     ? EDITOR_IN_CHIEF.path
-    : article.author?.profileHref || null;
+    : article.author?.profileHref || (article.author?.name ? `/penulis/${slugifyText(authorName)}` : null);
+  const divisionMeta = getDivisionMeta(article.division);
+  const articleTypeMeta = getArticleTypeMeta(article.article_type);
+  const isOpinionArticle =
+    article.division === "opinion" || ["opinion", "editorial"].includes(article.article_type);
+  const isKnowledgeArticle =
+    article.division === "knowledge" ||
+    ["explainer", "reference_article", "biography", "historical_documentation", "tutorial"].includes(
+      article.article_type
+    );
+  const topicSlugs = Array.isArray(article.topic_slugs) ? article.topic_slugs : [];
+  const entitySlugs = Array.isArray(article.entity_slugs) ? article.entity_slugs : [];
   const collaborators = Array.isArray(article.collaborators) ? article.collaborators : [];
   const getInitials = (nameStr) =>
     String(nameStr || "")
@@ -394,6 +425,35 @@ export default async function ArticlePage({ params }) {
                 )}
               </div>
 
+              {/* Division / Article Type / Translation Banner */}
+              {(isOpinionArticle || isKnowledgeArticle || article.translation_slug) && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-outlineVariant/35 bg-brand-surfaceLow px-3.5 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-brand-primary/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-primary">
+                      {divisionMeta.shortLabel} · {articleTypeMeta.label}
+                    </span>
+                    {isOpinionArticle && (
+                      <span className="text-brand-secondary">
+                        Opini / perspektif penulis — dipisahkan secara sadar dari laporan berita faktual.
+                      </span>
+                    )}
+                    {isKnowledgeArticle && (
+                      <span className="text-brand-secondary">
+                        Dokumentasi KEMUT Knowledge Center berbasis referensi tepercaya.
+                      </span>
+                    )}
+                  </div>
+                  {article.translation_slug && (
+                    <Link
+                      href={`/artikel/${article.translation_slug}`}
+                      className="rounded-full border border-brand-outlineVariant/50 bg-brand-surfaceLowest px-3 py-1 text-[11px] font-bold text-brand-ink hover:border-brand-primary hover:text-brand-primary"
+                    >
+                      {article.translation_lang === "en" ? "Read in English ↗" : "Baca Bahasa Indonesia ↗"}
+                    </Link>
+                  )}
+                </div>
+              )}
+
               {/* Title & Subheadline */}
               <h1 className="mb-3 font-headline text-2xl font-black leading-tight tracking-tight text-brand-ink sm:text-3xl md:text-4xl">
                 {article.title}
@@ -485,17 +545,35 @@ export default async function ArticlePage({ params }) {
 
             {/* Tags & Share */}
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-brand-outlineVariant/40 pt-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-xs font-bold text-brand-ink">Tag:</span>
-                {article.category && (
-                  <Link
-                    href={`/kategori/${article.category.slug}`}
-                    className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
-                  >
-                    {article.category.name}
-                  </Link>
-                )}
-                {Array.isArray(article.tags) && article.tags.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-xs font-bold text-brand-ink">Tag:</span>
+                  {article.category && (
+                    <Link
+                      href={`/kategori/${article.category.slug}`}
+                      className="rounded-full bg-brand-primary/10 px-3 py-1 text-[11px] font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white"
+                    >
+                      {article.category.name}
+                    </Link>
+                  )}
+                  {topicSlugs.map((tSlug) => (
+                    <Link
+                      key={`topic-${tSlug}`}
+                      href={`/topik/${tSlug}`}
+                      className="rounded-full border border-brand-outlineVariant/50 bg-brand-surfaceLow px-3 py-1 text-[11px] font-semibold text-brand-ink transition hover:border-brand-primary hover:text-brand-primary"
+                    >
+                      Topik: {tSlug}
+                    </Link>
+                  ))}
+                  {entitySlugs.map((eSlug) => (
+                    <Link
+                      key={`ent-${eSlug}`}
+                      href={`/entitas/${eSlug}`}
+                      className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold text-amber-900 dark:text-amber-300 transition hover:bg-amber-500/20"
+                    >
+                      Entitas: {eSlug}
+                    </Link>
+                  ))}
+                  {Array.isArray(article.tags) && article.tags.length > 0 ? (
                   article.tags.map((tag) => (
                     <Link
                       key={tag}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
+import { EDITORIAL_DIVISIONS } from "@/lib/editorial/ecosystemConfig";
 
 function SubmitButton({ label }) {
   const { pending } = useFormStatus();
@@ -77,7 +78,7 @@ export default function CategoryForm({ action, initialData, errorMessage }) {
         </p>
       </div>
 
-      <div className="mb-7">
+      <div className="mb-5">
         <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone">
           Deskripsi Singkat
         </label>
@@ -87,6 +88,49 @@ export default function CategoryForm({ action, initialData, errorMessage }) {
           defaultValue={initialData?.description || ""}
           className="w-full rounded-card border border-cream-line px-3.5 py-2.5 text-sm focus:border-gold focus:outline-none"
           placeholder="Muncul di bawah judul halaman kategori"
+        />
+      </div>
+
+      <div className="mb-5 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone">
+            Divisi Ekosistem
+          </label>
+          <select
+            name="division"
+            defaultValue={initialData?.division || "newsroom"}
+            className="w-full rounded-card border border-cream-line px-3.5 py-2.5 text-sm focus:border-gold focus:outline-none"
+          >
+            {EDITORIAL_DIVISIONS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone">
+            Custom SEO Title (Opsional)
+          </label>
+          <input
+            name="seo_title"
+            defaultValue={initialData?.seo_title || ""}
+            className="w-full rounded-card border border-cream-line px-3.5 py-2.5 text-sm focus:border-gold focus:outline-none"
+            placeholder="Judul pencarian halaman kategori"
+          />
+        </div>
+      </div>
+
+      <div className="mb-7">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone">
+          Meta Description Kategori (Opsional)
+        </label>
+        <textarea
+          name="meta_description"
+          rows={2}
+          defaultValue={initialData?.meta_description || ""}
+          className="w-full rounded-card border border-cream-line px-3.5 py-2.5 text-sm focus:border-gold focus:outline-none"
+          placeholder="Deskripsi khusus untuk hasil pencarian Google"
         />
       </div>
 

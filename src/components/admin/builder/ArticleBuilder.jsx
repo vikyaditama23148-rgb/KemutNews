@@ -41,6 +41,14 @@ import {
   normalizeCollaborators,
   resolveAuthorPresentation,
 } from "@/lib/editorial/editorialTeam";
+import {
+  EDITORIAL_DIVISIONS,
+  ARTICLE_TYPES,
+  CONTENT_LANGUAGES,
+  ROBOTS_DIRECTIVES,
+  DEFAULT_TOPIC_CLUSTERS,
+  DEFAULT_ENTITIES,
+} from "@/lib/editorial/ecosystemConfig";
 import VerifiedName from "@/components/VerifiedBadge";
 import {
   BLOCK_CATEGORIES,
@@ -140,6 +148,21 @@ export default function ArticleBuilder({
   const [seoTitle, setSeoTitle] = useState(initialData?.seo_title || "");
   const [metaDescription, setMetaDescription] = useState(initialData?.meta_description || "");
   const [canonicalUrl, setCanonicalUrl] = useState(initialData?.canonical_url || "");
+  const [division, setDivision] = useState(initialData?.division || "newsroom");
+  const [articleType, setArticleType] = useState(initialData?.article_type || "straight_news");
+  const [focusKeyword, setFocusKeyword] = useState(initialData?.focus_keyword || "");
+  const [language, setLanguage] = useState(initialData?.language || "id");
+  const [robotsDirective, setRobotsDirective] = useState(
+    initialData?.robots_directive || "index, follow"
+  );
+  const [topicSlugsRaw, setTopicSlugsRaw] = useState(
+    Array.isArray(initialData?.topic_slugs) ? initialData.topic_slugs.join(", ") : ""
+  );
+  const [entitySlugsRaw, setEntitySlugsRaw] = useState(
+    Array.isArray(initialData?.entity_slugs) ? initialData.entity_slugs.join(", ") : ""
+  );
+  const [translationLang, setTranslationLang] = useState(initialData?.translation_lang || "");
+  const [translationSlug, setTranslationSlug] = useState(initialData?.translation_slug || "");
   const [sources, setSources] = useState(Array.isArray(initialData?.sources) ? initialData.sources : []);
   const [checklist, setChecklist] = useState(initialData?.checklist || {});
   const [editorialStatus, setEditorialStatus] = useState(
@@ -186,9 +209,11 @@ export default function ArticleBuilder({
   const [showInspector, setShowInspector] = useState(true);
   const [showMetaCard, setShowMetaCard] = useState(true);
 
-  // External AI status
+  // External AI & Internal Link status
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResponse, setAiResponse] = useState(null);
+  const [linkSuggestions, setLinkSuggestions] = useState([]);
+  const [linksLoading, setLinksLoading] = useState(false);
 
   const formRef = useRef(null);
 
@@ -267,8 +292,10 @@ export default function ArticleBuilder({
         metaDescription,
         blocks,
         sources,
+        focusKeyword,
+        division,
       }),
-    [title, subheadline, excerpt, slug, coverUrl, imageCaption, imageCredit, seoTitle, metaDescription, blocks, sources]
+    [title, subheadline, excerpt, slug, coverUrl, imageCaption, imageCredit, seoTitle, metaDescription, blocks, sources, focusKeyword, division]
   );
 
   // Commit block array changes with Undo/Redo tracking
@@ -605,6 +632,34 @@ export default function ArticleBuilder({
     setRecoverableDraft(null);
   }
 
+  async function handleSuggestInternalLinks() {
+    setLinksLoading(true);
+    try {
+      const topicSlugs = topicSlugsRaw.split(",").map((s) => s.trim()).filter(Boolean);
+      const entitySlugs = entitySlugsRaw.split(",").map((s) => s.trim()).filter(Boolean);
+      const res = await fetch("/api/admin/internal-links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug,
+          title,
+          excerpt,
+          categorySlug: selectedCategory?.slug || "",
+          tags,
+          topicSlugs,
+          entitySlugs,
+          focusKeyword,
+        }),
+      });
+      const json = await res.json();
+      setLinkSuggestions(Array.isArray(json?.suggestions) ? json.suggestions : []);
+    } catch {
+      setLinkSuggestions([]);
+    } finally {
+      setLinksLoading(false);
+    }
+  }
+
   async function handleRunExternalAi() {
     setAiLoading(true);
     try {
@@ -667,6 +722,15 @@ export default function ArticleBuilder({
     [collaborators]
   );
 
+  const topicSlugsList = useMemo(
+    () => topicSlugsRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+    [topicSlugsRaw]
+  );
+  const entitySlugsList = useMemo(
+    () => entitySlugsRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+    [entitySlugsRaw]
+  );
+
   const editorialEnvelopePayload = useMemo(
     () => ({
       subheadline,
@@ -678,6 +742,15 @@ export default function ArticleBuilder({
       canonical_url: canonicalUrl,
       editorial_status: editorialStatus,
       template_key: templateKey,
+      division,
+      article_type: articleType,
+      focus_keyword: focusKeyword,
+      language,
+      robots_directive: robotsDirective,
+      topic_slugs: topicSlugsList,
+      entity_slugs: entitySlugsList,
+      translation_lang: translationLang.trim(),
+      translation_slug: translationSlug.trim(),
       author_role: resolvedAuthorRole,
       author_type: resolvedAuthorType,
       author_affiliation: resolvedAuthorType === "external" ? authorAffiliation : "",
@@ -699,6 +772,15 @@ export default function ArticleBuilder({
       canonicalUrl,
       editorialStatus,
       templateKey,
+      division,
+      articleType,
+      focusKeyword,
+      language,
+      robotsDirective,
+      topicSlugsList,
+      entitySlugsList,
+      translationLang,
+      translationSlug,
       resolvedAuthorRole,
       resolvedAuthorType,
       authorAffiliation,
@@ -1101,6 +1183,45 @@ export default function ArticleBuilder({
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-stone">
+                    Divisi Publikasi
+                  </label>
+                  <select
+                    value={division}
+                    onChange={(e) => setDivision(e.target.value)}
+                    className="w-full rounded-xl border border-cream-line bg-brand-surfaceLowest px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
+                  >
+                    {EDITORIAL_DIVISIONS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-stone">
+                    Tipe Artikel (14 Format Editorial)
+                  </label>
+                  <select
+                    value={articleType}
+                    onChange={(e) => {
+                      const nextType = e.target.value;
+                      setArticleType(nextType);
+                      const matched = ARTICLE_TYPES.find((t) => t.id === nextType);
+                      if (matched) setDivision(matched.division);
+                    }}
+                    className="w-full rounded-xl border border-cream-line bg-brand-surfaceLowest px-3.5 py-2 text-sm text-ink focus:border-gold focus:outline-none"
+                  >
+                    {ARTICLE_TYPES.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
                       </option>
                     ))}
                   </select>
@@ -1897,6 +2018,178 @@ export default function ArticleBuilder({
                 placeholder={`/artikel/${slug || "..."}`}
                 className="w-full rounded-xl border border-cream-line px-3.5 py-2.5 font-mono text-xs focus:border-gold focus:outline-none"
               />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase text-stone">
+                  Focus Keyword Editorial
+                </label>
+                <input
+                  value={focusKeyword}
+                  onChange={(e) => setFocusKeyword(e.target.value)}
+                  placeholder="Kata kunci topik utama"
+                  className="w-full rounded-xl border border-cream-line px-3.5 py-2 text-xs focus:border-gold focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase text-stone">
+                  Robots Directive
+                </label>
+                <select
+                  value={robotsDirective}
+                  onChange={(e) => setRobotsDirective(e.target.value)}
+                  className="w-full rounded-xl border border-cream-line px-3 py-2 text-xs focus:border-gold focus:outline-none"
+                >
+                  {ROBOTS_DIRECTIVES.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase text-stone">
+                  Slug Klaster Topik (pisahkan koma)
+                </label>
+                <input
+                  value={topicSlugsRaw}
+                  onChange={(e) => setTopicSlugsRaw(e.target.value)}
+                  placeholder="pendidikan-indonesia, kebudayaan-madura-sumenep"
+                  className="w-full rounded-xl border border-cream-line px-3 py-2 font-mono text-xs focus:border-gold focus:outline-none"
+                />
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {DEFAULT_TOPIC_CLUSTERS.map((tc) => (
+                    <button
+                      key={tc.slug}
+                      type="button"
+                      onClick={() => {
+                        if (!topicSlugsList.includes(tc.slug)) {
+                          setTopicSlugsRaw([...topicSlugsList, tc.slug].join(", "));
+                        }
+                      }}
+                      className="rounded bg-cream-soft px-1.5 py-0.5 text-[10px] font-medium text-stone hover:text-ink"
+                    >
+                      +{tc.slug}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase text-stone">
+                  Slug Entitas Terhubung (pisahkan koma)
+                </label>
+                <input
+                  value={entitySlugsRaw}
+                  onChange={(e) => setEntitySlugsRaw(e.target.value)}
+                  placeholder="kabupaten-sumenep, viky-aditama"
+                  className="w-full rounded-xl border border-cream-line px-3 py-2 font-mono text-xs focus:border-gold focus:outline-none"
+                />
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {DEFAULT_ENTITIES.map((ent) => (
+                    <button
+                      key={ent.slug}
+                      type="button"
+                      onClick={() => {
+                        if (!entitySlugsList.includes(ent.slug)) {
+                          setEntitySlugsRaw([...entitySlugsList, ent.slug].join(", "));
+                        }
+                      }}
+                      className="rounded bg-cream-soft px-1.5 py-0.5 text-[10px] font-medium text-stone hover:text-ink"
+                    >
+                      +{ent.slug}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-cream-line bg-cream-soft/60 p-3.5 space-y-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-stone">
+                Kesiapan Internasional &amp; Terjemahan Terverifikasi (hreflang)
+              </p>
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className="rounded-lg border border-cream-line bg-brand-surfaceLowest px-2.5 py-1.5 text-xs focus:border-gold focus:outline-none"
+                >
+                  {CONTENT_LANGUAGES.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={translationLang}
+                  onChange={(e) => setTranslationLang(e.target.value)}
+                  className="rounded-lg border border-cream-line bg-brand-surfaceLowest px-2.5 py-1.5 text-xs focus:border-gold focus:outline-none"
+                >
+                  <option value="">Tidak ada versi terjemahan</option>
+                  <option value="en">Versi English (en)</option>
+                  <option value="id">Versi Indonesia (id)</option>
+                </select>
+                <input
+                  value={translationSlug}
+                  onChange={(e) => setTranslationSlug(e.target.value)}
+                  placeholder="Slug artikel terjemahan"
+                  className="rounded-lg border border-cream-line bg-brand-surfaceLowest px-2.5 py-1.5 font-mono text-xs focus:border-gold focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Internal Linking Intelligence */}
+            <div className="rounded-xl border border-cream-line bg-brand-surfaceLowest p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide text-ink">
+                    Internal Linking Intelligence
+                  </p>
+                  <p className="text-[11px] text-stone">
+                    Rekomendasi tautan artikel internal relevan berdasarkan topik, entitas, &amp; kata kunci.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={linksLoading}
+                  onClick={handleSuggestInternalLinks}
+                  className="rounded-full bg-ink px-3.5 py-1.5 text-[11px] font-semibold text-cream hover:bg-gold hover:text-ink disabled:opacity-50"
+                >
+                  {linksLoading ? "Mencari..." : "Cari Tautan Relevan"}
+                </button>
+              </div>
+              {linkSuggestions.length > 0 && (
+                <ul className="divide-y divide-cream-line text-xs">
+                  {linkSuggestions.map((item) => (
+                    <li key={item.slug} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-ink">{item.title}</p>
+                        <p className="text-[10px] text-stone">{item.reason}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const linkBlock = createBlock("related_articles", {
+                            data: {
+                              title: "Baca Juga",
+                              articles: [{ title: item.title, url: item.url, note: item.reason }],
+                            },
+                          });
+                          commitBlocks([...blocks, linkBlock]);
+                          setSelectedBlockId(linkBlock.id);
+                          setActiveTab("builder");
+                        }}
+                        className="shrink-0 rounded-full border border-cream-line px-2.5 py-1 text-[10px] font-bold text-gold-deep hover:border-gold"
+                      >
+                        + Sisipkan ke Artikel
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Google Search Snippet Preview */}

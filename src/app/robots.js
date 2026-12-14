@@ -10,6 +10,10 @@ export default function robots() {
         disallow: ["/admin", "/admin/"],
       },
     ],
-    sitemap: [`${SITE_URL}/sitemap.xml`, `${SITE_URL}/news-sitemap.xml`],
+    sitemap: [
+      `${SITE_URL}/sitemap.xml`,
+      `${SITE_URL}/news-sitemap.xml`,
+      `${SITE_URL}/sitemap-news.xml`,
+    ],
   };
 }

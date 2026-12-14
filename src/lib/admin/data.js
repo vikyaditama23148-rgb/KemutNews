@@ -196,6 +196,13 @@ export async function getAdminCategoryList() {
 
 export async function getAdminCategoryById(id) {
   const supabase = createClient();
+  const ext = await supabase
+    .from("categories")
+    .select("id, slug, name, description, seo_title, meta_description, division")
+    .eq("id", id)
+    .single();
+  if (!ext.error && ext.data) return ext.data;
+
   const { data, error } = await supabase
     .from("categories")
     .select("id, slug, name, description")
@@ -328,4 +335,157 @@ export async function getAdminComments() {
 
   if (error) throw error;
   return data || [];
+}
+
+// ---------------------------------------------------------------------
+// KEMUT NEWS 2.0: TOPICS, ENTITIES, AUTHORS, REDIRECTS, RBAC, SEO AUDIT
+// ---------------------------------------------------------------------
+
+export async function getAdminTopics() {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("topics")
+      .select("id, slug, name, description, division, subtopics, seo_title, meta_description, created_at")
+      .order("name", { ascending: true });
+    if (error) return { data: [], migrationRequired: true };
+    return { data: data || [], migrationRequired: false };
+  } catch {
+    return { data: [], migrationRequired: true };
+  }
+}
+
+export async function getAdminEntities() {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("entities")
+      .select("id, slug, name, entity_type, summary, description, metadata, created_at")
+      .order("name", { ascending: true });
+    if (error) return { data: [], migrationRequired: true };
+    return { data: data || [], migrationRequired: false };
+  } catch {
+    return { data: [], migrationRequired: true };
+  }
+}
+
+export async function getAdminAuthors() {
+  const supabase = createClient();
+  try {
+    const ext = await supabase
+      .from("authors")
+      .select("id, name, role, avatar_url, bio, slug, expertise, affiliation, credentials, social_links, joined_at")
+      .order("name", { ascending: true });
+    if (!ext.error) return { data: ext.data || [], extendedColumnsReady: true };
+
+    const core = await supabase
+      .from("authors")
+      .select("id, name, role, avatar_url, bio")
+      .order("name", { ascending: true });
+    return { data: core.data || [], extendedColumnsReady: false };
+  } catch {
+    return { data: [], extendedColumnsReady: false };
+  }
+}
+
+export async function getAdminRedirects() {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("redirects")
+      .select("id, source_path, target_path, status_code, hits, is_active, created_at")
+      .order("created_at", { ascending: false });
+    if (error) return { data: [], migrationRequired: true };
+    return { data: data || [], migrationRequired: false };
+  } catch {
+    return { data: [], migrationRequired: true };
+  }
+}
+
+export async function getAdminNewsroomRoles() {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("newsroom_roles")
+      .select("id, email, display_name, role_key, can_publish, notes, updated_at")
+      .order("created_at", { ascending: true });
+    if (error) return { data: [], migrationRequired: true };
+    return { data: data || [], migrationRequired: false };
+  } catch {
+    return { data: [], migrationRequired: true };
+  }
+}
+
+export async function getCurrentAdminPermissions() {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) {
+    return { email: "", roleKey: "contributor", canPublish: false };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("newsroom_roles")
+      .select("role_key, can_publish, display_name")
+      .ilike("email", user.email)
+      .maybeSingle();
+
+    if (error || !data) {
+      return { email: user.email, roleKey: "super_admin", canPublish: true };
+    }
+    return {
+      email: user.email,
+      displayName: data.display_name || "",
+      roleKey: data.role_key || "editor",
+      canPublish: Boolean(data.can_publish),
+    };
+  } catch {
+    return { email: user.email, roleKey: "super_admin", canPublish: true };
+  }
+}
+
+export async function getTechnicalSeoAudit() {
+  const articles = await getAdminArticles();
+  const alerts = [];
+  let publishedCount = 0;
+  let draftOrReviewCount = 0;
+
+  for (const row of articles) {
+    const status = row.editorial_status || "published";
+    if (status === "published") publishedCount += 1;
+    else draftOrReviewCount += 1;
+
+    const hydrated = hydrateArticleEditorialData(row) || {};
+    const cleanText = String(hydrated.cleanContent || "");
+    const issues = [];
+
+    if (!row.cover_image_url) issues.push("Belum ada gambar sampul (OG Image)");
+    if (!hydrated.meta_description && cleanText.length < 80) {
+      issues.push("Meta description & ringkasan masih tipis");
+    }
+    if (!hydrated.seo_title && String(row.title || "").length > 75) {
+      issues.push("Judul > 75 karakter tanpa custom SEO Title");
+    }
+    if (!row.categories?.name) issues.push("Belum ditetapkan kategori");
+
+    if (issues.length > 0) {
+      alerts.push({
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        status,
+        issues,
+      });
+    }
+  }
+
+  return {
+    totalArticles: articles.length,
+    publishedCount,
+    draftOrReviewCount,
+    alertsCount: alerts.length,
+    alerts: alerts.slice(0, 20),
+  };
 }

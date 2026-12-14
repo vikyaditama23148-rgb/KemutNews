@@ -97,6 +97,8 @@ export function analyzeEditorialArticle({
   imageCredit = "",
   seoTitle = "",
   metaDescription = "",
+  focusKeyword = "",
+  division = "newsroom",
   blocks = [],
   sources = [],
 }) {
@@ -163,6 +165,7 @@ export function analyzeEditorialArticle({
   // 4. SEO Analysis
   const effectiveSeoTitle = (seoTitle || title).trim();
   const effectiveMetaDesc = (metaDescription || excerpt).trim();
+  const cleanFocusKw = String(focusKeyword || "").trim().toLowerCase();
   const seoTips = [];
   let seoScore = 50;
   if (effectiveSeoTitle.length >= 30 && effectiveSeoTitle.length <= 65) seoScore += 15;
@@ -173,6 +176,21 @@ export function analyzeEditorialArticle({
   else seoTips.push("Pastikan slug URL ringkas, deskriptif, dan tanpa karakter khusus.");
   if (coverUrl) seoScore += 10;
   else seoTips.push("Tambahkan gambar sampul untuk Open Graph (WhatsApp/Twitter Card).");
+
+  if (cleanFocusKw) {
+    const inTitle = effectiveSeoTitle.toLowerCase().includes(cleanFocusKw);
+    const inMeta = effectiveMetaDesc.toLowerCase().includes(cleanFocusKw);
+    const inBody = plainText.toLowerCase().includes(cleanFocusKw);
+    if (!inTitle) seoTips.push(`Focus keyword "${focusKeyword}" belum muncul di judul / SEO Title.`);
+    if (!inMeta) seoTips.push(`Focus keyword "${focusKeyword}" belum muncul di Meta Description.`);
+    if (!inBody) seoTips.push(`Focus keyword "${focusKeyword}" belum muncul di isi artikel.`);
+  }
+  if (words < 250) {
+    seoTips.push("Naskah masih di bawah 250 kata; pastikan pembahasan cukup mendalam agar tidak dianggap thin content.");
+  }
+  if (division === "knowledge" && words < 500) {
+    seoTips.push("Artikel Knowledge Center sebaiknya minimal 500+ kata dan menyertakan sumber referensi terverifikasi.");
+  }
 
   // 5. Summary Draft Generator (extractive from actual article content only)
   const paragraphs = visibleBlocks
