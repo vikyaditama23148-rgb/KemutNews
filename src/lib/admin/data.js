@@ -372,17 +372,42 @@ export async function getAdminEntities() {
 export async function getAdminAuthors() {
   const supabase = createClient();
   try {
-    const ext = await supabase
-      .from("authors")
-      .select("id, name, role, avatar_url, bio, slug, expertise, affiliation, credentials, social_links, joined_at")
-      .order("name", { ascending: true });
-    if (!ext.error) return { data: ext.data || [], extendedColumnsReady: true };
+    const [ext, articlesRes] = await Promise.all([
+      supabase
+        .from("authors")
+        .select("id, name, role, avatar_url, bio, slug, expertise, affiliation, credentials, social_links, joined_at")
+        .order("name", { ascending: true }),
+      supabase.from("articles").select("author_id"),
+    ]);
+
+    const articleCountMap = new Map();
+    for (const row of articlesRes.data || []) {
+      if (row.author_id) {
+        articleCountMap.set(row.author_id, (articleCountMap.get(row.author_id) || 0) + 1);
+      }
+    }
+
+    if (!ext.error) {
+      return {
+        data: (ext.data || []).map((a) => ({
+          ...a,
+          articleCount: articleCountMap.get(a.id) || 0,
+        })),
+        extendedColumnsReady: true,
+      };
+    }
 
     const core = await supabase
       .from("authors")
       .select("id, name, role, avatar_url, bio")
       .order("name", { ascending: true });
-    return { data: core.data || [], extendedColumnsReady: false };
+    return {
+      data: (core.data || []).map((a) => ({
+        ...a,
+        articleCount: articleCountMap.get(a.id) || 0,
+      })),
+      extendedColumnsReady: false,
+    };
   } catch {
     return { data: [], extendedColumnsReady: false };
   }

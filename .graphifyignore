@@ -1,0 +1,53 @@
+# Graphify exclusions for KEMUT News
+# Security: secrets, env files, keys, certificates, credentials, and user/local DBs
+.env
+.env.*
+.env*.local
+.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.db
+*.sqlite
+*.sqlite3
+*secret*
+*credential*
+
+# Build outputs, caches, and dependencies
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+.vercel/
+graphify-out/
+*.log
+*.tsbuildinfo
+next-env.d.ts
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Static assets, site verification files, and seed example data
+public/*.png
+public/*.jpg
+public/*.jpeg
+public/*.webp
+public/*.gif
+public/*.ico
+public/*.svg
+public/*.xml
+public/*.html
+public/.well-known/
+public/manifest.json
+supabase/seed.sql
+
+# AI assistant config / skill folders (avoid indexing instructions as app code)
+.agents/
+.agent/
+.claude/
+.cursor/
+.gemini/

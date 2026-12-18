@@ -1032,6 +1032,57 @@ export async function upsertAuthorProfileAction(formData) {
   redirect("/admin/penulis?saved=1");
 }
 
+export async function deleteAuthorAction(id, confirmName) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const canManage = await checkPublishPermission(supabase, user.email);
+  if (!canManage) {
+    return { error: "Peran akun Anda tidak memiliki izin untuk menghapus data penulis." };
+  }
+
+  if (!id) {
+    return { error: "ID penulis tidak valid." };
+  }
+
+  const { data: author, error: lookupError } = await supabase
+    .from("authors")
+    .select("id, name")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (lookupError) {
+    return { error: lookupError.message };
+  }
+  if (!author) {
+    return { error: "Profil penulis tidak ditemukan di database." };
+  }
+
+  const typed = String(confirmName || "").trim().toLowerCase();
+  const actual = String(author.name || "").trim().toLowerCase();
+  if (!typed || typed !== actual) {
+    return { error: "Konfirmasi nama penulis tidak cocok. Penghapusan dibatalkan." };
+  }
+
+  const { error: deleteError } = await supabase.from("authors").delete().eq("id", id);
+  if (deleteError) {
+    return { error: deleteError.message };
+  }
+
+  const authorSlug = slugify(author.name);
+  revalidatePath("/admin/penulis");
+  revalidatePath("/penulis");
+  if (authorSlug) revalidatePath(`/penulis/${authorSlug}`);
+  revalidatePath("/redaksi");
+  revalidatePath("/artikel", "layout");
+  revalidatePath("/");
+
+  return { ok: true, deletedName: author.name };
+}
+
 // ---------------------------------------------------------------------
 // SEO REDIRECTS
 // ---------------------------------------------------------------------
