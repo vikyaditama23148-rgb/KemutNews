@@ -1230,7 +1230,7 @@ function buildBrandAdPayload(formData) {
     image_url: formData.get("image_url")?.toString().trim() || null,
     target_url,
     cta_text: formData.get("cta_text")?.toString().trim() || "Kunjungi Mitra",
-    placement: formData.get("placement")?.toString().trim() || "homepage_sidebar",
+    placement: formData.get("placement")?.toString().trim() || "all_sidebars",
     is_active: formData.get("is_active") === "on",
     priority: Number.isFinite(Number(formData.get("priority")))
       ? Number(formData.get("priority"))

@@ -63,7 +63,7 @@ export default function BrandAdForm({ action, initialData, errorMessage }) {
   const [imageUrl, setImageUrl] = useState(initialData?.image_url || "");
   const [targetUrl, setTargetUrl] = useState(initialData?.target_url || "");
   const [ctaText, setCtaText] = useState(initialData?.cta_text || "Kunjungi Mitra");
-  const [placement, setPlacement] = useState(initialData?.placement || "homepage_sidebar");
+  const [placement, setPlacement] = useState(initialData?.placement || "all_sidebars");
   const [isActive, setIsActive] = useState(initialData?.is_active ?? true);
   const [priority, setPriority] = useState(initialData?.priority ?? 10);
   const [startDate, setStartDate] = useState(initialData?.start_date || "");

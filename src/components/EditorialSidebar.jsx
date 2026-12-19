@@ -6,6 +6,7 @@ import { EDITOR_IN_CHIEF, SOCIAL_LINKS } from "@/lib/siteConfig";
 import VerifiedName from "@/components/VerifiedBadge";
 import SidebarNewsletter from "./SidebarNewsletter";
 import SponsoredBrandSlot from "./SponsoredBrandSlot";
+import { pickAdForSlot } from "@/lib/adsConfig";
 
 export default function EditorialSidebar({
   picks = [],
@@ -14,9 +15,7 @@ export default function EditorialSidebar({
   ads = [],
 }) {
   const instagramUrl = SOCIAL_LINKS?.[0];
-  const sidebarAd = Array.isArray(ads)
-    ? ads.find((a) => a.placement === "homepage_sidebar")
-    : null;
+  const sidebarAd = pickAdForSlot(ads, "homepage_sidebar");
 
   return (
     <aside className="flex min-w-0 flex-col gap-6 lg:col-span-4 lg:sticky lg:top-36 lg:self-start">
@@ -70,7 +69,10 @@ export default function EditorialSidebar({
         </div>
       )}
 
-      {/* 2. Pimpinan Redaksi & Tim Penulis Card */}
+      {/* 2. Mitra Brand Non-Intrusif */}
+      <SponsoredBrandSlot ad={sidebarAd} variant="sidebar" />
+
+      {/* 3. Pimpinan Redaksi & Tim Penulis Card */}
       <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
         <div className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-brand-primary">
           <ShieldCheck size={14} />
@@ -155,9 +157,6 @@ export default function EditorialSidebar({
           </div>
         </div>
       )}
-
-      {/* 4. Mitra Brand Non-Intrusif */}
-      <SponsoredBrandSlot ad={sidebarAd} variant="sidebar" />
 
       {/* 5. Klaster Topik */}
       {topics.length > 0 && (

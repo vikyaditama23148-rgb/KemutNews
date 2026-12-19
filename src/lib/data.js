@@ -812,6 +812,19 @@ export async function getPublicAuthorBySlug(slug) {
   return { author, articles };
 }
 
+function getTodayWibDate() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  }
+}
+
 export async function getActiveAds() {
   if (!isSupabaseConfigured || !supabase) return [];
 
@@ -827,7 +840,7 @@ export async function getActiveAds() {
 
     if (error || !Array.isArray(data)) return [];
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayWibDate();
     return data.filter((ad) => {
       if (ad.start_date && String(ad.start_date) > today) return false;
       if (ad.end_date && String(ad.end_date) < today) return false;

@@ -38,6 +38,7 @@ import BlockRenderer from "@/components/editorial/BlockRenderer";
 import ArticleToc from "@/components/ArticleToc";
 import SidebarNewsletter from "@/components/SidebarNewsletter";
 import SponsoredBrandSlot from "@/components/SponsoredBrandSlot";
+import { pickAdForSlot } from "@/lib/adsConfig";
 import JsonLd from "@/components/JsonLd";
 import VerifiedName, { isVerifiedAuthor } from "@/components/VerifiedBadge";
 import { SITE_URL, SITE_NAME, LOGO_URL, SITE_LANGUAGE, EDITOR_IN_CHIEF } from "@/lib/siteConfig";
@@ -109,12 +110,8 @@ export default async function ArticlePage({ params }) {
     getActiveAds(),
   ]);
 
-  const articleSidebarAd = Array.isArray(activeAds)
-    ? activeAds.find((a) => a.placement === "article_sidebar")
-    : null;
-  const articleBottomAd = Array.isArray(activeAds)
-    ? activeAds.find((a) => a.placement === "article_bottom")
-    : null;
+  const articleSidebarAd = pickAdForSlot(activeAds, "article_sidebar");
+  const articleBottomAd = pickAdForSlot(activeAds, "article_bottom");
 
   // Data terstruktur NewsArticle + BreadcrumbList: memberi tahu Google & mesin AI
   // dengan pasti bahwa ini artikel berita — judul, tanggal terbit, penulis, gambar,

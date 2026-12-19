@@ -13,6 +13,7 @@ import VideoSection from "@/components/VideoSection";
 import AgendaSection from "@/components/AgendaSection";
 import NewsletterCTA from "@/components/NewsletterCTA";
 import SponsoredBrandSlot from "@/components/SponsoredBrandSlot";
+import { pickAdForSlot } from "@/lib/adsConfig";
 import JsonLd from "@/components/JsonLd";
 import {
   SITE_URL,
@@ -71,9 +72,7 @@ export default async function HomePage() {
     getActiveAds(),
   ]);
 
-  const inlineAd = Array.isArray(activeAds)
-    ? activeAds.find((a) => a.placement === "homepage_inline")
-    : null;
+  const inlineAd = pickAdForSlot(activeAds, "homepage_inline");
 
   const safeLatest = Array.isArray(latest) ? latest : [];
   const safeSupporting = Array.isArray(supporting) ? supporting : [];
