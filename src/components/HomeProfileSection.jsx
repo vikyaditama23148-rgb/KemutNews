@@ -10,9 +10,6 @@ import {
   Camera,
   Calendar,
   ShieldCheck,
-  Heart,
-  Zap,
-  Compass,
   Award,
 } from "lucide-react";
 import { EDITOR_IN_CHIEF } from "@/lib/siteConfig";
@@ -22,22 +19,15 @@ const COVERAGE_PILLARS = [
   { icon: Newspaper, label: "Kabar KEMUT", href: "/kategori/kabar-kemut" },
   { icon: Calendar, label: "Kegiatan Warga", href: "/kategori/kegiatan" },
   { icon: Users, label: "Tokoh KEMUT", href: "/tokoh" },
-  { icon: Sparkles, label: "Cerita & Opini", href: "/kategori/cerita" },
+  { icon: Sparkles, label: "Cerita & Opini", href: "/opini" },
   { icon: Camera, label: "Galeri & Video", href: "/galeri" },
-];
-
-const EDITORIAL_VALUES = [
-  { icon: Compass, label: "Independen" },
-  { icon: ShieldCheck, label: "Terverifikasi" },
-  { icon: Users, label: "Silaturahmi" },
-  { icon: Heart, label: "Berdampak" },
 ];
 
 export default function HomeProfileSection({ featured }) {
   return (
     <div id="profil-kemut">
       {/* 1. HERO PROFIL KEMUTNEWS */}
-      <section className="relative overflow-hidden bg-brand-night px-4 pb-20 pt-14 text-white sm:px-6 md:pb-24 md:pt-18 lg:px-8">
+      <section className="relative overflow-hidden bg-brand-night px-4 pb-12 pt-10 text-white sm:px-6 md:pb-16 md:pt-14 lg:px-8">
         {/* Subtle background photo + editorial overlay */}
         {featured?.cover_image_url && (
           <div
@@ -49,49 +39,49 @@ export default function HomeProfileSection({ featured }) {
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              "radial-gradient(circle at top right, rgba(185, 28, 28, 0.30), transparent 50%), radial-gradient(circle at bottom left, rgba(147, 0, 11, 0.22), transparent 50%)",
+              "radial-gradient(circle at top right, rgba(185, 28, 28, 0.34), transparent 50%), radial-gradient(circle at bottom left, rgba(147, 0, 11, 0.24), transparent 52%)",
           }}
         />
 
-        <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 lg:grid-cols-2">
+        <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-12">
           {/* Left Content */}
-          <div>
-            <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-onPrimaryContainer">
+          <div className="lg:col-span-7">
+            <div className="mb-3.5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-brand-onPrimaryContainer backdrop-blur-sm">
               <span className="h-2 w-2 rounded-full bg-brand-primaryContainer" />
               INDEPENDEN &bull; TERVERIFIKASI &bull; FAKTUAL &bull; KOMUNITAS
             </div>
 
-            <h1 className="mb-5 font-headline text-3xl font-black leading-tight tracking-tight sm:text-4xl md:text-5xl">
+            <h1 className="mb-4 font-headline text-3xl font-black leading-[1.15] tracking-tight sm:text-4xl lg:text-[46px]">
               Merawat Cerita.
               <br />
               Mengabarkan{" "}
               <span className="text-brand-onPrimaryContainer">Fakta &amp; Kebersamaan.</span>
             </h1>
 
-            <p className="mb-8 max-w-lg text-sm leading-relaxed text-white/75 md:text-base">
+            <p className="mb-7 max-w-xl text-sm leading-relaxed text-white/75 md:text-[15px]">
               KEMUTNEWS adalah media informasi dan dokumentasi digital keluarga besar KEMUT
               sekaligus ruang pemberitaan umum yang independen, akurat, dan terpercaya.
             </p>
 
-            <div className="mb-10 flex flex-wrap gap-3.5">
+            <div className="mb-7 flex flex-wrap gap-3">
               <a
                 href="#pemberitaan"
-                className="inline-flex items-center gap-2 rounded-full bg-brand-primary px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-primaryContainer"
+                className="inline-flex items-center gap-2 rounded-full bg-brand-primary px-6 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-brand-primary/25 transition hover:bg-brand-primaryContainer"
               >
-                Jelajahi Berita
+                Jelajahi Pemberitaan
                 <ArrowRight size={15} />
               </a>
               <Link
                 href="/tentang"
-                className="inline-flex items-center gap-2 rounded-full border border-white/30 px-7 py-3.5 text-sm font-semibold text-white transition hover:border-white hover:bg-white/5"
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:border-white hover:bg-white/10"
               >
-                <BookOpen size={15} />
+                <BookOpen size={14} />
                 Profil KEMUTNEWS
               </Link>
             </div>
 
             {/* Factual highlights */}
-            <div className="flex flex-wrap gap-x-6 gap-y-3 text-xs text-white/80">
+            <div className="flex flex-wrap gap-x-6 gap-y-2.5 border-t border-white/10 pt-5 text-xs text-white/80">
               <div className="flex items-center gap-2">
                 <Building2 size={14} className="text-brand-onPrimaryContainer" />
                 <span>Lembaga Pers Independen KEMUT</span>
@@ -108,7 +98,7 @@ export default function HomeProfileSection({ featured }) {
           </div>
 
           {/* Right Mockups (Desktop) */}
-          <div className="mockup-container hidden lg:block" aria-hidden="true">
+          <div className="mockup-container hidden lg:col-span-5 lg:block" aria-hidden="true">
             {/* Laptop Mockup */}
             <div className="laptop-mockup">
               <div className="laptop-screen">
@@ -186,190 +176,50 @@ export default function HomeProfileSection({ featured }) {
         </div>
       </section>
 
-      {/* 2. RUBRIK & FOKUS LIPUTAN STRIP */}
-      <section className="border-b border-brand-outlineVariant/30 bg-brand-surfaceLowest py-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="mb-7 text-center text-xs font-bold uppercase tracking-widest text-brand-secondary">
-            Fokus Liputan &amp; Dokumentasi KEMUTNEWS
-          </h2>
-          <div className="flex flex-wrap items-center justify-center gap-6 md:justify-between md:gap-8">
+      {/* 2. RUBRIK & IDENTITAS REDAKSI RINGKAS */}
+      <section className="border-b border-brand-outlineVariant/40 bg-brand-surfaceLowest py-5 shadow-sm">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-brand-primary">
+              Fokus Liputan:
+            </span>
             {COVERAGE_PILLARS.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="group flex items-center gap-2.5 text-sm font-semibold text-brand-ink/75 transition hover:text-brand-primary"
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-brand-outlineVariant/45 bg-brand-surfaceLow/80 px-3 py-1.5 text-xs font-semibold text-brand-ink transition hover:border-brand-primary/50 hover:bg-brand-primary hover:text-white"
                 >
                   <Icon
-                    size={18}
-                    className="text-brand-secondary transition group-hover:text-brand-primary"
+                    size={13}
+                    className="text-brand-primary transition group-hover:text-white"
                   />
                   <span>{item.label}</span>
                 </Link>
               );
             })}
           </div>
-        </div>
-      </section>
 
-      {/* 3. TENTANG KEMUTNEWS (2-COLUMN PROFILE) */}
-      <section className="bg-brand-surfaceLow/60 px-4 py-16 sm:px-6 md:py-20 lg:px-8">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* Left Content */}
-          <div>
-            <div className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-primary">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-primary" />
-              TENTANG KEMUTNEWS
-            </div>
-            <h2 className="mb-5 font-headline text-2xl font-black leading-tight text-brand-ink sm:text-3xl">
-              Satu Keluarga, Banyak Cerita.
-              <br />
-              Faktual &amp; Independen.
-            </h2>
-            <p className="mb-7 text-sm leading-relaxed text-brand-secondary sm:text-[15px]">
-              KEMUTNEWS lahir untuk menjaga agar setiap kabar, kegiatan, dan perjalanan keluarga
-              besar KEMUT terdokumentasi dengan rapi, sekaligus menyajikan pemberitaan umum yang
-              faktual, berimbang, dan dapat dipertanggungjawabkan.
-            </p>
-
-            {/* Values */}
-            <div className="mb-8 flex flex-wrap gap-5">
-              {EDITORIAL_VALUES.map((val) => {
-                const Icon = val.icon;
-                return (
-                  <div
-                    key={val.label}
-                    className="flex items-center gap-2.5 text-sm font-semibold text-brand-ink"
-                  >
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary">
-                      <Icon size={14} />
-                    </div>
-                    <span>{val.label}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 border-t border-brand-outlineVariant/30 pt-3 text-xs lg:border-t-0 lg:pt-0">
+            <div className="inline-flex items-center gap-1.5 text-brand-secondary">
+              <ShieldCheck size={14} className="text-brand-primary" />
+              <span>{EDITOR_IN_CHIEF.role}:</span>
               <Link
-                href="/tentang"
-                className="inline-flex items-center gap-2 rounded-full bg-brand-primary px-7 py-3 text-sm font-semibold text-white transition hover:bg-brand-primaryContainer"
+                href={EDITOR_IN_CHIEF.path}
+                className="font-bold text-brand-ink hover:text-brand-primary"
               >
-                Kenali Kami Lebih Dekat
-                <ArrowRight size={15} />
-              </Link>
-              <Link
-                href="/redaksi"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-primary hover:underline"
-              >
-                Susunan Redaksi
-                <ArrowRight size={14} />
+                <VerifiedName name={EDITOR_IN_CHIEF.name} size={13} />
               </Link>
             </div>
-          </div>
-
-          {/* Right Brand Showcase Panel */}
-          <div className="relative">
-            <div className="relative flex h-[340px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-brand-night p-8 text-center shadow-xl sm:h-[380px] sm:p-10">
-              <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-brand-primary opacity-25 blur-[90px]" />
-              <div className="pointer-events-none absolute bottom-0 left-0 h-40 w-40 rounded-full bg-brand-tertiary opacity-25 blur-[70px]" />
-
-              <div className="relative z-10 mb-7">
-                <div className="font-headline text-2xl font-black tracking-tight text-white sm:text-3xl">
-                  KEMUT<span className="text-brand-onPrimaryContainer">NEWS</span>
-                </div>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/55">
-                  Lembaga Pers Independen
-                </p>
-              </div>
-
-              <div className="relative z-10 grid w-full max-w-sm grid-cols-2 gap-5 text-left">
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-brand-primary/25 text-brand-onPrimaryContainer">
-                    <Zap size={14} />
-                  </div>
-                  <div className="text-xs font-bold text-white">Pemberitaan</div>
-                  <div className="mt-0.5 text-[11px] text-white/60">
-                    Faktual, cepat &amp; berimbang
-                  </div>
-                </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-brand-primary/25 text-brand-onPrimaryContainer">
-                    <BookOpen size={14} />
-                  </div>
-                  <div className="text-xs font-bold text-white">Dokumentasi</div>
-                  <div className="mt-0.5 text-[11px] text-white/60">
-                    Arsip cerita &amp; tokoh KEMUT
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Floating Corner Card */}
-            <div className="absolute -bottom-5 right-3 max-w-[210px] rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-xl sm:-right-4">
-              <div className="text-[11px] font-bold leading-snug text-brand-ink">
-                Setiap Cerita Berharga
-              </div>
-              <div className="text-[11px] font-bold leading-snug text-brand-ink">
-                Silaturahmi Berkelanjutan
-              </div>
-              <div className="my-2.5 h-0.5 w-7 bg-brand-primary" />
-              <div className="text-[10px] leading-relaxed text-brand-secondary">
-                Dokumentasi hari ini adalah warisan untuk generasi KEMUT berikutnya.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 4. KEMUTNEWS DALAM SINGKAT */}
-        <div className="mx-auto mt-16 max-w-7xl">
-          <div className="relative grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl bg-brand-night p-8 text-white shadow-lg sm:p-10 lg:grid-cols-4">
-            <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-brand-primary opacity-20 blur-[100px]" />
-            <div className="relative z-10 lg:col-span-1">
-              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-widest text-brand-onPrimaryContainer">
-                KEMUTNEWS DALAM SINGKAT
-              </div>
-              <h3 className="font-headline text-xl font-extrabold leading-tight">
-                Informasi Redaksi
-              </h3>
-            </div>
-            <div className="relative z-10 grid grid-cols-2 gap-6 sm:grid-cols-4 lg:col-span-3">
-              <div>
-                <div className="mb-1 text-[10px] uppercase tracking-wider text-white/50">
-                  Penerbit
-                </div>
-                <div className="text-sm font-bold">Pers Independen KEMUT</div>
-              </div>
-              <div>
-                <div className="mb-1 text-[10px] uppercase tracking-wider text-white/50">
-                  Sekretariat
-                </div>
-                <div className="text-sm font-bold">Jl. Kapten Tesna No. 21</div>
-              </div>
-              <div>
-                <div className="mb-1 text-[10px] uppercase tracking-wider text-white/50">
-                  {EDITOR_IN_CHIEF.role}
-                </div>
-                <Link
-                  href={EDITOR_IN_CHIEF.path}
-                  className="text-sm font-bold text-white underline-offset-2 hover:text-brand-onPrimaryContainer hover:underline"
-                >
-                  <VerifiedName name={EDITOR_IN_CHIEF.name} size={15} />
-                </Link>
-              </div>
-              <div>
-                <div className="mb-1 text-[10px] uppercase tracking-wider text-white/50">
-                  Kontak Redaksi
-                </div>
-                <a
-                  href="mailto:kemutgroup@gmail.com"
-                  className="break-all text-sm font-bold text-white underline-offset-2 hover:text-brand-onPrimaryContainer hover:underline"
-                >
-                  kemutgroup@gmail.com
-                </a>
-              </div>
-            </div>
+            <span className="hidden text-brand-outlineVariant sm:inline">·</span>
+            <Link
+              href="/redaksi"
+              className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-brand-primary hover:underline"
+            >
+              Susunan Redaksi
+              <ArrowRight size={12} />
+            </Link>
           </div>
         </div>
       </section>

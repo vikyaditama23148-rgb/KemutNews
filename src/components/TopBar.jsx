@@ -1,4 +1,6 @@
-import { Facebook, Instagram, Youtube } from "lucide-react";
+import Link from "next/link";
+import { Instagram, ShieldCheck } from "lucide-react";
+import { SOCIAL_LINKS } from "@/lib/siteConfig";
 
 function todayLabel() {
   const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
@@ -11,36 +13,53 @@ function todayLabel() {
 }
 
 export default function TopBar() {
-  return (
-    <div className="hidden h-9 w-full items-center justify-between border-b border-brand-outlineVariant/40 bg-brand-surfaceContainer px-4 text-[11px] font-bold uppercase tracking-wide text-brand-inkVariant md:flex md:px-8">
-      <div className="flex items-center gap-4">
-        <span className="flex items-center gap-1.5 font-semibold normal-case text-brand-ink">
-          {todayLabel()}
-        </span>
-        <span className="text-brand-outlineVariant">|</span>
-        <span className="tracking-wider">Edisi Digital KEMUT</span>
-      </div>
+  const instagramUrl = SOCIAL_LINKS?.[0];
 
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-3 pr-3 text-brand-inkVariant">
-          <a href="/tentang" className="normal-case transition-colors hover:text-brand-primary">
-            Tentang KEMUT
-          </a>
-          <span className="text-brand-outlineVariant">|</span>
-          <a href="/kontak" className="normal-case transition-colors hover:text-brand-primary">
-            Kontak Redaksi
-          </a>
+  return (
+    <div className="hidden w-full border-b border-brand-outlineVariant/40 bg-brand-surfaceContainer/80 text-[11px] text-brand-inkVariant md:block">
+      <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-primary px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white">
+            <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
+            Edisi Digital
+          </span>
+          <span className="font-semibold text-brand-ink">{todayLabel()}</span>
+          <span className="hidden text-brand-outlineVariant lg:inline">|</span>
+          <span className="hidden items-center gap-1 font-medium text-brand-secondary lg:inline-flex">
+            <ShieldCheck size={13} className="text-brand-primary" />
+            Independen · Lugas · Terverifikasi
+          </span>
         </div>
-        <div className="flex items-center gap-2.5 border-l border-brand-outlineVariant pl-3">
-          <a href="#" aria-label="Facebook" className="transition-colors hover:text-brand-primary">
-            <Facebook size={13} strokeWidth={1.75} />
-          </a>
-          <a href="#" aria-label="Instagram" className="transition-colors hover:text-brand-primary">
-            <Instagram size={13} strokeWidth={1.75} />
-          </a>
-          <a href="#" aria-label="Youtube" className="transition-colors hover:text-brand-primary">
-            <Youtube size={13} strokeWidth={1.75} />
-          </a>
+
+        <div className="flex items-center gap-3">
+          <nav aria-label="Tautan cepat redaksi" className="flex items-center gap-3 text-[11px] font-semibold">
+            <Link href="/tentang" className="transition-colors hover:text-brand-primary">
+              Tentang KEMUT
+            </Link>
+            <span className="text-brand-outlineVariant">/</span>
+            <Link href="/redaksi" className="transition-colors hover:text-brand-primary">
+              Susunan Redaksi
+            </Link>
+            <span className="text-brand-outlineVariant">/</span>
+            <Link href="/kontak" className="transition-colors hover:text-brand-primary">
+              Kontak Redaksi
+            </Link>
+          </nav>
+
+          {instagramUrl && (
+            <div className="flex items-center gap-2 border-l border-brand-outlineVariant/60 pl-3">
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram Resmi KEMUTNEWS"
+                className="inline-flex items-center gap-1 rounded-full bg-brand-surfaceLowest px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-ink transition-colors hover:bg-brand-primary hover:text-white"
+              >
+                <Instagram size={12} strokeWidth={1.9} />
+                <span>@kemut_official23</span>
+              </a>
+            </div>
+          )}
         </div>
       </div>
     </div>

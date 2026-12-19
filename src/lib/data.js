@@ -811,3 +811,29 @@ export async function getPublicAuthorBySlug(slug) {
   const articles = await getArticlesByAuthorName(author.name);
   return { author, articles };
 }
+
+export async function getActiveAds() {
+  if (!isSupabaseConfigured || !supabase) return [];
+
+  try {
+    const { data, error } = await supabase
+      .from("brand_ads")
+      .select(
+        "id, brand_name, title, description, badge_label, image_url, target_url, cta_text, placement, priority, start_date, end_date"
+      )
+      .eq("is_active", true)
+      .order("priority", { ascending: false })
+      .order("created_at", { ascending: false });
+
+    if (error || !Array.isArray(data)) return [];
+
+    const today = new Date().toISOString().slice(0, 10);
+    return data.filter((ad) => {
+      if (ad.start_date && String(ad.start_date) > today) return false;
+      if (ad.end_date && String(ad.end_date) < today) return false;
+      return Boolean(ad.target_url);
+    });
+  } catch {
+    return [];
+  }
+}

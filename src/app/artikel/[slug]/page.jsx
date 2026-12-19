@@ -19,6 +19,7 @@ import {
   getHomepageFeed,
   getApprovedComments,
   getReactionCounts,
+  getActiveAds,
 } from "@/lib/data";
 import { formatDate, formatDateLong, formatReadingTime } from "@/lib/format";
 import { extractArticleHeadings } from "@/lib/headings";
@@ -36,6 +37,7 @@ import ArticleBody from "@/components/ArticleBody";
 import BlockRenderer from "@/components/editorial/BlockRenderer";
 import ArticleToc from "@/components/ArticleToc";
 import SidebarNewsletter from "@/components/SidebarNewsletter";
+import SponsoredBrandSlot from "@/components/SponsoredBrandSlot";
 import JsonLd from "@/components/JsonLd";
 import VerifiedName, { isVerifiedAuthor } from "@/components/VerifiedBadge";
 import { SITE_URL, SITE_NAME, LOGO_URL, SITE_LANGUAGE, EDITOR_IN_CHIEF } from "@/lib/siteConfig";
@@ -99,12 +101,20 @@ export default async function ArticlePage({ params }) {
   const article = await getArticleBySlug(params.slug);
   if (!article) notFound();
 
-  const [related, { mostRead }, comments, reactionCounts] = await Promise.all([
+  const [related, { mostRead }, comments, reactionCounts, activeAds] = await Promise.all([
     getRelatedArticles(article.category?.slug, article.slug, 3),
     getHomepageFeed(),
     getApprovedComments(article.slug),
     getReactionCounts(article.slug),
+    getActiveAds(),
   ]);
+
+  const articleSidebarAd = Array.isArray(activeAds)
+    ? activeAds.find((a) => a.placement === "article_sidebar")
+    : null;
+  const articleBottomAd = Array.isArray(activeAds)
+    ? activeAds.find((a) => a.placement === "article_bottom")
+    : null;
 
   // Data terstruktur NewsArticle + BreadcrumbList: memberi tahu Google & mesin AI
   // dengan pasti bahwa ini artikel berita — judul, tanggal terbit, penulis, gambar,
@@ -825,6 +835,9 @@ export default async function ArticlePage({ params }) {
             {/* 5. Newsletter */}
             <SidebarNewsletter />
 
+            {/* 5b. Mitra Brand Non-Intrusif */}
+            <SponsoredBrandSlot ad={articleSidebarAd} variant="sidebar" />
+
             {/* 6. Editorial Quote Box */}
             <div className="relative rounded-2xl border border-brand-primary/25 border-l-4 border-l-brand-primary bg-[#fdf2f2] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:border-l-brand-primary dark:bg-brand-surfaceLow">
               <Quote
@@ -842,6 +855,13 @@ export default async function ArticlePage({ params }) {
             </div>
           </aside>
         </div>
+
+        {/* SLOT MITRA BRAND AKHIR ARTIKEL (NON-INTRUSIF) */}
+        {articleBottomAd && (
+          <div className="mt-10">
+            <SponsoredBrandSlot ad={articleBottomAd} variant="inline" />
+          </div>
+        )}
 
         {/* FULL-WIDTH COMMENTS SECTION */}
         <section

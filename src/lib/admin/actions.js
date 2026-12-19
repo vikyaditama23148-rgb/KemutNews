@@ -1206,3 +1206,119 @@ export async function deleteTemplateAction(id) {
   revalidatePath("/admin/artikel/baru");
   return { ok: true };
 }
+
+// ---------------------------------------------------------------------
+// BRAND ADS & SPONSORSHIPS (NON-INTRUSIVE)
+// ---------------------------------------------------------------------
+
+function buildBrandAdPayload(formData) {
+  const rawUrl = formData.get("target_url")?.toString().trim() || "";
+  let target_url = rawUrl;
+  if (
+    target_url &&
+    !target_url.startsWith("/") &&
+    !/^https?:\/\//i.test(target_url)
+  ) {
+    target_url = `https://${target_url}`;
+  }
+
+  return {
+    brand_name: formData.get("brand_name")?.toString().trim(),
+    title: formData.get("title")?.toString().trim(),
+    description: formData.get("description")?.toString().trim() || null,
+    badge_label: formData.get("badge_label")?.toString().trim() || "Mitra Brand",
+    image_url: formData.get("image_url")?.toString().trim() || null,
+    target_url,
+    cta_text: formData.get("cta_text")?.toString().trim() || "Kunjungi Mitra",
+    placement: formData.get("placement")?.toString().trim() || "homepage_sidebar",
+    is_active: formData.get("is_active") === "on",
+    priority: Number.isFinite(Number(formData.get("priority")))
+      ? Number(formData.get("priority"))
+      : 0,
+    start_date: formData.get("start_date")?.toString().trim() || null,
+    end_date: formData.get("end_date")?.toString().trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+export async function createAdAction(formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const payload = buildBrandAdPayload(formData);
+  if (!payload.brand_name || !payload.title || !payload.target_url) {
+    redirect(
+      `/admin/iklan/baru?error=${encodeURIComponent("Nama brand, judul penawaran, dan tautan tujuan wajib diisi.")}`
+    );
+  }
+
+  const { error } = await supabase.from("brand_ads").insert(payload);
+  if (error) {
+    redirect(`/admin/iklan/baru?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/iklan");
+  redirect("/admin/iklan?saved=1");
+}
+
+export async function updateAdAction(id, formData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const payload = buildBrandAdPayload(formData);
+  if (!payload.brand_name || !payload.title || !payload.target_url) {
+    redirect(
+      `/admin/iklan/${id}?error=${encodeURIComponent("Nama brand, judul penawaran, dan tautan tujuan wajib diisi.")}`
+    );
+  }
+
+  const { error } = await supabase.from("brand_ads").update(payload).eq("id", id);
+  if (error) {
+    redirect(`/admin/iklan/${id}?error=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/iklan");
+  redirect("/admin/iklan?saved=1");
+}
+
+export async function toggleAdStatusAction(id, nextActive) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const { error } = await supabase
+    .from("brand_ads")
+    .update({ is_active: Boolean(nextActive), updated_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/iklan");
+  return { ok: true };
+}
+
+export async function deleteAdAction(id) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const { error } = await supabase.from("brand_ads").delete().eq("id", id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/iklan");
+  return { ok: true };
+}

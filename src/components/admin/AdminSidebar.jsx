@@ -26,6 +26,7 @@ import {
   UserCheck,
   ArrowRightLeft,
   Shield,
+  Megaphone,
 } from "lucide-react";
 import LogoutButton from "./LogoutButton";
 import ThemeToggle from "../ThemeToggle";
@@ -48,6 +49,7 @@ const NAV = [
   { label: "Video", href: "/admin/video", icon: Video },
   { label: "Galeri", href: "/admin/galeri", icon: ImageIcon },
   { label: "Agenda", href: "/admin/agenda", icon: CalendarDays },
+  { label: "Iklan & Brand", href: "/admin/iklan", icon: Megaphone },
   { label: "Komentar", href: "/admin/komentar", icon: MessageCircle },
   { label: "Hak Akses", href: "/admin/pengguna", icon: Shield },
 ];

@@ -514,3 +514,38 @@ export async function getTechnicalSeoAudit() {
     alerts: alerts.slice(0, 20),
   };
 }
+
+export async function getAdminAdsList() {
+  const supabase = createClient();
+  try {
+    const { data, error } = await supabase
+      .from("brand_ads")
+      .select(
+        "id, brand_name, title, description, badge_label, image_url, target_url, cta_text, placement, is_active, priority, start_date, end_date, view_count, click_count, created_at, updated_at"
+      )
+      .order("is_active", { ascending: false })
+      .order("priority", { ascending: false })
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      return { data: [], tableMissing: error.code === "42P01" || /brand_ads/i.test(error.message || "") };
+    }
+    return { data: data || [], tableMissing: false };
+  } catch {
+    return { data: [], tableMissing: true };
+  }
+}
+
+export async function getAdminAdById(id) {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("brand_ads")
+    .select(
+      "id, brand_name, title, description, badge_label, image_url, target_url, cta_text, placement, is_active, priority, start_date, end_date, view_count, click_count"
+    )
+    .eq("id", id)
+    .single();
+
+  if (error) throw error;
+  return data;
+}

@@ -2,15 +2,17 @@ import Link from "next/link";
 import { ArrowRight, Calendar } from "lucide-react";
 import HomeProfileSection from "@/components/HomeProfileSection";
 import HeroNews from "@/components/HeroNews";
-import NewsList from "@/components/NewsList";
-import TrendingList from "@/components/TrendingList";
-import CategorySection from "@/components/CategorySection";
+import LatestEditorialSection from "@/components/LatestEditorialSection";
+import CategoryDigestGrid from "@/components/CategoryDigestGrid";
+import EditorialSidebar from "@/components/EditorialSidebar";
+import EditorialSpotlightBand from "@/components/EditorialSpotlightBand";
 import CommunitySpotlight from "@/components/CommunitySpotlight";
 import TokohSection from "@/components/TokohSection";
 import GallerySection from "@/components/GallerySection";
 import VideoSection from "@/components/VideoSection";
 import AgendaSection from "@/components/AgendaSection";
 import NewsletterCTA from "@/components/NewsletterCTA";
+import SponsoredBrandSlot from "@/components/SponsoredBrandSlot";
 import JsonLd from "@/components/JsonLd";
 import {
   SITE_URL,
@@ -24,27 +26,87 @@ import {
 
 import {
   getHomepageFeed,
+  getCategories,
   getArticlesByCategory,
   getTokohList,
   getGalleryItems,
   getVideos,
   getAgendaItems,
   getPublicTopics,
+  getActiveAds,
 } from "@/lib/data";
 
-export default async function HomePage() {
-  const [{ featured, supporting, latest, mostRead }, kegiatan, tokoh, gallery, videos, agenda, topics] =
-    await Promise.all([
-      getHomepageFeed(),
-      getArticlesByCategory("kegiatan"),
-      getTokohList(),
-      getGalleryItems(),
-      getVideos(),
-      getAgendaItems(),
-      getPublicTopics(),
-    ]);
+function dedupeArticles(list = []) {
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    if (item?.slug && !seen.has(item.slug)) {
+      seen.add(item.slug);
+      out.push(item);
+    }
+  }
+  return out;
+}
 
-  const spotlight = latest.find((a) => a.category?.slug === "cerita") || latest[1];
+export default async function HomePage() {
+  const [
+    { featured, supporting, latest, mostRead },
+    categories,
+    kegiatan,
+    tokoh,
+    gallery,
+    videos,
+    agenda,
+    topics,
+    activeAds,
+  ] = await Promise.all([
+    getHomepageFeed(),
+    getCategories(),
+    getArticlesByCategory("kegiatan"),
+    getTokohList(),
+    getGalleryItems(),
+    getVideos(),
+    getAgendaItems(),
+    getPublicTopics(),
+    getActiveAds(),
+  ]);
+
+  const inlineAd = Array.isArray(activeAds)
+    ? activeAds.find((a) => a.placement === "homepage_inline")
+    : null;
+
+  const safeLatest = Array.isArray(latest) ? latest : [];
+  const safeSupporting = Array.isArray(supporting) ? supporting : [];
+  const safeKegiatan = Array.isArray(kegiatan) ? kegiatan : [];
+
+  const latestFeed =
+    safeLatest.length > 5 && featured?.slug
+      ? safeLatest.filter((a) => a.slug !== featured.slug)
+      : safeLatest;
+
+  const mergedDigestArticles = dedupeArticles([
+    ...safeLatest,
+    ...safeKegiatan,
+    ...safeSupporting,
+  ]);
+
+  const sidebarPicks = dedupeArticles([...safeSupporting, ...safeLatest]);
+
+  const spotlightPool = dedupeArticles([
+    ...safeLatest.filter(
+      (a) =>
+        a.category?.slug === "cerita" ||
+        a.category?.slug === "opini" ||
+        a.category?.slug === "romansa"
+    ),
+    ...safeKegiatan,
+    ...safeLatest,
+  ]);
+
+  const spotlight =
+    safeLatest.find((a) => a.category?.slug === "cerita") ||
+    safeLatest[1] ||
+    featured;
 
   // Data terstruktur: memperjelas identitas KEMUTNEWS sebagai satu entitas media
   // bagi Google dan mesin AI (nama, logo, deskripsi, pemimpin redaksi, akun resmi).
@@ -91,39 +153,58 @@ export default async function HomePage() {
       {/* BAGIAN ATAS: PROFIL KEMUTNEWS */}
       <HomeProfileSection featured={featured} />
 
-      {/* BAGIAN BAWAH: PEMBERITAAN & DOKUMENTASI */}
+      {/* BAGIAN UTAMA PORTAL BERITA (GRID 2:1 + SIDEBAR REDAKSI) */}
       <section
         id="pemberitaan"
-        className="scroll-mt-24 bg-brand-surfaceLowest py-14 md:py-16"
+        className="scroll-mt-24 bg-brand-surfaceLow/45 py-10 md:py-12 dark:bg-brand-surfaceLowest"
       >
-        <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 sm:px-6 lg:px-8">
-          <HeroNews featured={featured} supporting={supporting} />
-          <NewsList articles={latest} />
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Kolom Kiri Utama (8/12) */}
+            <div className="flex min-w-0 flex-col gap-8 lg:col-span-8">
+              <HeroNews
+                featured={featured}
+                supporting={safeSupporting}
+                latest={safeLatest}
+              />
+
+              <LatestEditorialSection articles={latestFeed} />
+
+              <CategoryDigestGrid
+                articles={mergedDigestArticles}
+                categories={categories}
+              />
+            </div>
+
+            {/* Kolom Kanan Sidebar Editorial (4/12) */}
+            <EditorialSidebar
+              picks={sidebarPicks}
+              mostRead={mostRead}
+              topics={topics}
+              ads={activeAds}
+            />
+          </div>
         </div>
       </section>
 
-      <TrendingList articles={mostRead} />
+      {/* SLOT MITRA BRAND RAMPING (NON-INTRUSIF) */}
+      <SponsoredBrandSlot ad={inlineAd} variant="inline" />
 
-      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-12 sm:px-6 lg:px-8">
-        <CategorySection title="Kegiatan KEMUT" articles={kegiatan} href="/kategori/kegiatan" />
+      {/* BAND SOROTAN KHUSUS KEMUT (DARK SPOTLIGHT) */}
+      <EditorialSpotlightBand articles={spotlightPool} />
+
+      {/* DOKUMENTASI, TOKOH, GALERI, VIDEO & AGENDA */}
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-10 sm:px-6 lg:px-8">
         <CommunitySpotlight article={spotlight} />
         <TokohSection tokoh={tokoh} />
         <GallerySection items={gallery} />
-      </div>
-
-      <div className="px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <VideoSection videos={videos} />
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+        <VideoSection videos={videos} />
         <AgendaSection items={agenda} />
       </div>
 
       {/* KEMUT Knowledge Center & Klaster Topik */}
       {topics.length > 0 && (
-        <section className="border-t border-brand-outlineVariant/30 bg-brand-surfaceLow py-12">
+        <section className="border-t border-brand-outlineVariant/30 bg-brand-surfaceLow/70 py-12">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -148,7 +229,7 @@ export default async function HomePage() {
                 <Link
                   key={t.slug}
                   href={`/topik/${t.slug}`}
-                  className="group rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-sm transition hover:border-brand-primary/40"
+                  className="group rounded-2xl border border-brand-outlineVariant/35 bg-brand-surfaceLowest p-5 shadow-sm transition hover:border-brand-primary/40"
                 >
                   <span className="text-[10px] font-bold uppercase tracking-wider text-brand-primary">
                     Topik · {t.articleCount} Artikel
@@ -167,7 +248,7 @@ export default async function HomePage() {
       )}
 
       {/* CTA Kolaborasi / Kirim Kabar */}
-      <section className="px-4 pb-14 sm:px-6 lg:px-8">
+      <section className="px-4 py-12 sm:px-6 lg:px-8">
         <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 overflow-hidden rounded-3xl bg-brand-night p-8 text-white shadow-xl sm:p-12 md:flex-row md:items-center md:p-14">
           <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-brand-primary opacity-25 blur-[100px]" />
           <div className="relative z-10 max-w-lg">
