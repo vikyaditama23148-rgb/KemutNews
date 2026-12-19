@@ -3,6 +3,7 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import VerifiedName from "@/components/VerifiedBadge";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export default function CategoryDigestGrid({ articles = [], categories = [] }) {
   if (!articles || articles.length === 0) return null;
@@ -43,15 +44,13 @@ export default function CategoryDigestGrid({ articles = [], categories = [] }) {
 
   return (
     <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      {displayGroups.map((group) => {
+      {displayGroups.map((group, idx) => {
         const [topStory, ...subStories] = group.items;
         const compactList = subStories.slice(0, 3);
 
         return (
-          <div
-            key={group.slug}
-            className="flex flex-col rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm"
-          >
+          <RevealOnScroll key={group.slug} delay={(idx % 2) * 100} className="h-full">
+            <div className="flex h-full flex-col rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
             {/* Header Bar */}
             <div className="mb-4 flex items-center justify-between border-b border-brand-outlineVariant/35 pb-3">
               <div className="flex items-center gap-2">
@@ -128,7 +127,8 @@ export default function CategoryDigestGrid({ articles = [], categories = [] }) {
                 ))}
               </div>
             )}
-          </div>
+            </div>
+          </RevealOnScroll>
         );
       })}
     </section>

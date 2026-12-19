@@ -21,7 +21,7 @@ export default function HeroNews({ featured, supporting = [], latest = [] }) {
         <div>
           <div className="mb-1 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-brand-primary">
             <span className="inline-block h-2.5 w-2.5 rounded-sm bg-brand-primary" />
-            PEMBERITAAN UTAMA
+            PANEL HEADLINE UTAMA
           </div>
           <h2 className="font-headline text-2xl font-black leading-tight text-brand-ink sm:text-[28px]">
             Sorotan &amp; Laporan Utama Hari Ini

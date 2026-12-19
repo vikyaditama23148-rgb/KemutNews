@@ -6,6 +6,7 @@ import { EDITOR_IN_CHIEF, SOCIAL_LINKS } from "@/lib/siteConfig";
 import VerifiedName from "@/components/VerifiedBadge";
 import SidebarNewsletter from "./SidebarNewsletter";
 import SponsoredBrandSlot from "./SponsoredBrandSlot";
+import RevealOnScroll from "./RevealOnScroll";
 import { pickAdForSlot } from "@/lib/adsConfig";
 
 export default function EditorialSidebar({
@@ -70,10 +71,13 @@ export default function EditorialSidebar({
       )}
 
       {/* 2. Mitra Brand Non-Intrusif */}
-      <SponsoredBrandSlot ad={sidebarAd} variant="sidebar" />
+      <RevealOnScroll delay={60}>
+        <SponsoredBrandSlot ad={sidebarAd} variant="sidebar" />
+      </RevealOnScroll>
 
       {/* 3. Pimpinan Redaksi & Tim Penulis Card */}
-      <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
+      <RevealOnScroll delay={100}>
+        <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
         <div className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-brand-primary">
           <ShieldCheck size={14} />
           Identitas Redaksi Resmi
@@ -107,11 +111,13 @@ export default function EditorialSidebar({
             Tim Penulis
           </Link>
         </div>
-      </div>
+        </div>
+      </RevealOnScroll>
 
       {/* 3. Terpopuler Minggu Ini */}
       {mostRead.length > 0 && (
-        <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
+        <RevealOnScroll delay={120}>
+          <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between border-b border-brand-outlineVariant/35 pb-2.5">
             <div className="flex items-center gap-2">
               <Flame size={15} className="text-brand-primary" />
@@ -155,12 +161,14 @@ export default function EditorialSidebar({
               </Link>
             ))}
           </div>
-        </div>
+          </div>
+        </RevealOnScroll>
       )}
 
       {/* 5. Klaster Topik */}
       {topics.length > 0 && (
-        <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
+        <RevealOnScroll delay={140}>
+          <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
           <div className="mb-3.5 flex items-center justify-between border-b border-brand-outlineVariant/35 pb-2.5">
             <div className="flex items-center gap-2">
               <Tag size={14} className="text-brand-primary" />
@@ -190,14 +198,18 @@ export default function EditorialSidebar({
               </Link>
             ))}
           </div>
-        </div>
+          </div>
+        </RevealOnScroll>
       )}
 
       {/* 5. Buletin Sidebar */}
-      <SidebarNewsletter />
+      <RevealOnScroll delay={160}>
+        <SidebarNewsletter />
+      </RevealOnScroll>
 
       {/* 6. Ruang Kontribusi & Kanal Resmi */}
-      <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
+      <RevealOnScroll delay={180}>
+        <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
         <h3 className="mb-3 font-headline text-sm font-black uppercase tracking-wider text-brand-ink">
           Ruang Kolaborasi &amp; Arsip
         </h3>
@@ -243,7 +255,8 @@ export default function EditorialSidebar({
             </a>
           )}
         </div>
-      </div>
+        </div>
+      </RevealOnScroll>
     </aside>
   );
 }
