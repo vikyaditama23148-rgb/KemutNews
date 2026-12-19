@@ -2,9 +2,44 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { UploadCloud, Loader2, ExternalLink, Sparkles, Megaphone } from "lucide-react";
+import { UploadCloud, Loader2, ExternalLink, Sparkles, Megaphone, SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { AD_PLACEMENTS, AD_BADGE_LABELS } from "@/lib/adsConfig";
+import CoverImageAdjuster from "@/components/admin/CoverImageAdjuster";
+
+function compressImage(file, maxWidth = 1200, quality = 0.84) {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    const reader = new FileReader();
+
+    reader.onload = (e) => {
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error("Gagal memproses gambar"));
+          },
+          "image/jpeg",
+          quality
+        );
+      };
+      img.onerror = () => reject(new Error("Gagal memuat gambar"));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error("Gagal membaca file"));
+    reader.readAsDataURL(file);
+  });
+}
 
 function SubmitButton({ label }) {
   const { pending } = useFormStatus();
@@ -36,23 +71,35 @@ export default function BrandAdForm({ action, initialData, errorMessage }) {
 
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [adjusterSrc, setAdjusterSrc] = useState("");
+  const [pendingFileName, setPendingFileName] = useState("brand-banner");
+  const [pendingIsObjectUrl, setPendingIsObjectUrl] = useState(false);
 
-  async function handleFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = "";
+  function closeAdjuster() {
+    if (pendingIsObjectUrl && adjusterSrc) {
+      URL.revokeObjectURL(adjusterSrc);
+    }
+    setAdjusterSrc("");
+    setPendingIsObjectUrl(false);
+  }
 
+  async function uploadBlobToSupabase(blob, baseNameInput = "brand-banner") {
     setUploading(true);
     setUploadError("");
 
     try {
       const supabase = createClient();
-      const safeName = file.name.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "");
-      const path = `ads/${Date.now()}-${safeName || "brand-banner"}`;
+      const baseName =
+        String(baseNameInput || "brand-banner")
+          .replace(/\s+/g, "-")
+          .replace(/\.[^.]+$/, "")
+          .replace(/[^a-zA-Z0-9-_]/g, "") || "brand-banner";
+      const path = `ads/${Date.now()}-${baseName}.jpg`;
 
-      const { error } = await supabase.storage.from("kemutnews-media").upload(path, file, {
+      const { error } = await supabase.storage.from("kemutnews-media").upload(path, blob, {
         cacheControl: "3600",
         upsert: false,
+        contentType: "image/jpeg",
       });
       if (error) throw error;
 
@@ -65,6 +112,41 @@ export default function BrandAdForm({ action, initialData, errorMessage }) {
           : `Upload gagal: ${err.message}`
       );
     } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+    setUploadError("");
+
+    const objectUrl = URL.createObjectURL(file);
+    setPendingFileName(file.name);
+    setPendingIsObjectUrl(true);
+    setAdjusterSrc(objectUrl);
+  }
+
+  function handleOpenExistingAdjuster() {
+    if (!imageUrl) return;
+    setUploadError("");
+    setPendingFileName(brandName || "brand-banner");
+    setPendingIsObjectUrl(false);
+    setAdjusterSrc(imageUrl);
+  }
+
+  async function handleQuickUploadRaw(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+    setUploading(true);
+    setUploadError("");
+    try {
+      const compressedBlob = await compressImage(file, 1200, 0.84);
+      await uploadBlobToSupabase(compressedBlob, file.name);
+    } catch (err) {
+      setUploadError(`Upload gagal: ${err.message}`);
       setUploading(false);
     }
   }
@@ -162,10 +244,10 @@ export default function BrandAdForm({ action, initialData, errorMessage }) {
               <img
                 src={imageUrl}
                 alt="Preview Banner Brand"
-                className="h-20 w-32 shrink-0 rounded-xl border border-cream-line object-cover"
+                className="h-24 w-40 shrink-0 rounded-xl border border-cream-line bg-slate-900/5 object-contain"
               />
             ) : (
-              <div className="flex h-20 w-32 shrink-0 items-center justify-center rounded-xl border border-dashed border-cream-line text-stone-light">
+              <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-xl border border-dashed border-cream-line text-stone-light">
                 <UploadCloud size={22} strokeWidth={1.5} />
               </div>
             )}
@@ -174,7 +256,7 @@ export default function BrandAdForm({ action, initialData, errorMessage }) {
               <div className="flex flex-wrap items-center gap-2">
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-cream-line bg-brand-surfaceLow px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-gold">
                   {uploading ? <Loader2 size={13} className="animate-spin" /> : <UploadCloud size={13} />}
-                  {uploading ? "Mengunggah..." : "Upload Gambar"}
+                  {uploading ? "Memproses & mengunggah..." : "Pilih & Atur Gambar"}
                   <input
                     type="file"
                     accept="image/*"
@@ -183,6 +265,30 @@ export default function BrandAdForm({ action, initialData, errorMessage }) {
                     className="hidden"
                   />
                 </label>
+
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={handleOpenExistingAdjuster}
+                    disabled={uploading}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-ink bg-ink px-3.5 py-2 text-xs font-semibold text-cream transition hover:bg-gold hover:text-ink disabled:opacity-50"
+                  >
+                    <SlidersHorizontal size={13} />
+                    Sesuaikan Foto
+                  </button>
+                )}
+
+                <label className="inline-flex cursor-pointer items-center rounded-xl border border-dashed border-cream-line px-3 py-2 text-[11px] font-medium text-stone transition hover:border-ink hover:text-ink">
+                  Upload Cepat (Otomatis)
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleQuickUploadRaw}
+                    disabled={uploading}
+                    className="hidden"
+                  />
+                </label>
+
                 {imageUrl && (
                   <button
                     type="button"
@@ -193,11 +299,14 @@ export default function BrandAdForm({ action, initialData, errorMessage }) {
                   </button>
                 )}
               </div>
+              <p className="text-[11px] text-stone">
+                Gunakan <strong>Pilih &amp; Atur Gambar</strong> atau <strong>Sesuaikan Foto</strong> untuk mengatur zoom, posisi, rasio (16:9 / 4:3 / 1:1 / potret), atau mode utuh + blur agar banner mitra tampil pas.
+              </p>
               <input
                 name="image_url"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Atau tempel URL gambar (rasio 16:9 / 16:10 disarankan)..."
+                placeholder="Atau tempel URL gambar banner secara langsung..."
                 className="w-full rounded-xl border border-cream-line px-3 py-2 text-xs focus:border-gold focus:outline-none"
               />
               {uploadError && <p className="text-xs text-red-600 dark:text-red-300">{uploadError}</p>}
@@ -365,6 +474,18 @@ export default function BrandAdForm({ action, initialData, errorMessage }) {
           </div>
         </div>
       </aside>
+
+      {adjusterSrc && (
+        <CoverImageAdjuster
+          src={adjusterSrc}
+          title={title || brandName || "Banner Mitra Brand"}
+          onCancel={closeAdjuster}
+          onConfirm={async (blob) => {
+            await uploadBlobToSupabase(blob, pendingFileName);
+            closeAdjuster();
+          }}
+        />
+      )}
     </div>
   );
 }
