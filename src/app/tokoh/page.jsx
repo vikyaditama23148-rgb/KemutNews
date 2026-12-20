@@ -1,5 +1,6 @@
 import { getTokohList } from "@/lib/data";
 import PersonCard from "@/components/PersonCard";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tokoh KEMUT" };
@@ -33,8 +34,10 @@ export default async function TokohPage() {
         <p className="py-16 text-center text-brand-secondary">Belum ada profil tokoh.</p>
       ) : (
         <div className="grid grid-cols-2 gap-8 bg-brand-surfaceLowest p-6 shadow-sm md:grid-cols-4">
-          {tokoh.map((person) => (
-            <PersonCard key={person.slug} person={person} />
+          {tokoh.map((person, idx) => (
+            <RevealOnScroll key={person.slug} variant="stagger" delay={(idx % 4) * 90}>
+              <PersonCard person={person} />
+            </RevealOnScroll>
           ))}
         </div>
       )}

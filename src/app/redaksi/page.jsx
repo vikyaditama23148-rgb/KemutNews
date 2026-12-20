@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 import VerifiedName from "@/components/VerifiedBadge";
 import { EDITORIAL_TEAM } from "@/lib/editorial/editorialTeam";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const metadata = {
   title: "Redaksi",
@@ -31,28 +32,31 @@ export default function RedaksiPage() {
       </div>
 
       <div className="grid gap-px bg-brand-outlineVariant/30 sm:grid-cols-3">
-          {EDITORIAL_TEAM.map((person) => (
-            <div key={person.name} className="bg-brand-surfaceLowest p-6">
-              {person.href && person.href !== "/redaksi" ? (
-                <Link href={person.href} className="group inline-block">
-                  <h3 className="font-headline text-lg font-bold text-brand-ink group-hover:text-brand-primary">
+          {EDITORIAL_TEAM.map((person, idx) => (
+            <RevealOnScroll key={person.name} variant="stagger" delay={(idx % 3) * 95} className="h-full bg-brand-surfaceLowest">
+              <div className="h-full bg-brand-surfaceLowest p-6">
+                {person.href && person.href !== "/redaksi" ? (
+                  <Link href={person.href} className="group inline-block">
+                    <h3 className="font-headline text-lg font-bold text-brand-ink group-hover:text-brand-primary">
+                      <VerifiedName name={person.name} size={17} />
+                    </h3>
+                  </Link>
+                ) : (
+                  <h3 className="font-headline text-lg font-bold text-brand-ink">
                     <VerifiedName name={person.name} size={17} />
                   </h3>
-                </Link>
-              ) : (
-                <h3 className="font-headline text-lg font-bold text-brand-ink">
-                  <VerifiedName name={person.name} size={17} />
-                </h3>
-              )}
-              <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-brand-primary">
-                {person.role}
-              </p>
-              <p className="mt-3 text-[13px] leading-relaxed text-brand-secondary">{person.desc}</p>
-            </div>
+                )}
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-brand-primary">
+                  {person.role}
+                </p>
+                <p className="mt-3 text-[13px] leading-relaxed text-brand-secondary">{person.desc}</p>
+              </div>
+            </RevealOnScroll>
           ))}
         </div>
 
-      <div className="mt-8 flex flex-col items-start justify-between gap-4 bg-brand-night p-7 text-white sm:flex-row sm:items-center">
+      <RevealOnScroll variant="slide-left" delay={60}>
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 bg-brand-night p-7 text-white sm:flex-row sm:items-center">
         <div>
           <h2 className="font-headline text-lg font-bold">Ingin Berkontribusi?</h2>
           <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/60">
@@ -66,7 +70,8 @@ export default function RedaksiPage() {
         >
           <Mail size={15} /> kemutgroup@gmail.com
         </a>
-      </div>
+        </div>
+      </RevealOnScroll>
 
       <p className="mt-6 text-xs text-brand-secondary/70">
         Catatan: susunan redaksi di atas bisa diperbarui sesuai kebutuhan atas persetujuan Ketua Redaksi{" "}

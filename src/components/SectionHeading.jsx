@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export default function SectionHeading({ title, subtitle, href, hrefLabel = "Lihat Semua" }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-4 bg-brand-surfaceLow px-3 py-2">
+    <RevealOnScroll variant="fade-up">
+      <div className="mb-4 flex items-center justify-between gap-4 bg-brand-surfaceLow px-3 py-2">
       <div className="flex items-center gap-2">
         <span className="h-2.5 w-2.5 shrink-0 bg-brand-primary" />
         <h2 className="font-headline text-[18px] font-bold uppercase leading-6 tracking-tight text-brand-ink">
@@ -20,6 +22,7 @@ export default function SectionHeading({ title, subtitle, href, hrefLabel = "Lih
           <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
         </Link>
       )}
-    </div>
+      </div>
+    </RevealOnScroll>
   );
 }

@@ -16,6 +16,7 @@ import {
   Share2,
 } from "lucide-react";
 import { normalizeBlock, sanitizeUrl } from "@/lib/editorial/blockSchema";
+import RevealOnScroll from "@/components/RevealOnScroll";
 import {
   BarChartBlock,
   LineChartBlock,
@@ -802,14 +803,58 @@ export function SingleBlockView({ block }) {
   }
 }
 
-export default function BlockRenderer({ blocks }) {
+const IMAGE_BLOCK_TYPES = new Set(["single_image", "image_gallery"]);
+const SLIDE_BLOCK_TYPES = new Set([
+  "quote",
+  "callout",
+  "editor_note",
+  "editorial_disclosure",
+  "read_more",
+]);
+const SCALE_BLOCK_TYPES = new Set([
+  "factbox",
+  "key_points",
+  "faq",
+  "timeline",
+  "article_summary",
+  "video_embed",
+  "comparison_table",
+  "stats_card",
+  "chart",
+  "infographic",
+  "diagram",
+  "expandable",
+  "map",
+  "image_comparison",
+]);
+
+function getBlockRevealVariant(type) {
+  if (IMAGE_BLOCK_TYPES.has(type)) return "image";
+  if (SLIDE_BLOCK_TYPES.has(type)) return "slide-left";
+  if (SCALE_BLOCK_TYPES.has(type)) return "scale";
+  return "fade-up";
+}
+
+export default function BlockRenderer({ blocks, animate = true }) {
   if (!Array.isArray(blocks) || blocks.length === 0) return null;
 
   return (
     <div className="kemut-blocks">
-      {blocks.map((block) => (
-        <SingleBlockView key={block.id || Math.random()} block={block} />
-      ))}
+      {blocks.map((block, idx) => {
+        const key = block.id || idx;
+        if (!animate || idx === 0) {
+          return <SingleBlockView key={key} block={block} />;
+        }
+        return (
+          <RevealOnScroll
+            key={key}
+            variant={getBlockRevealVariant(block?.type)}
+            delay={Math.min(idx, 2) * 35}
+          >
+            <SingleBlockView block={block} />
+          </RevealOnScroll>
+        );
+      })}
     </div>
   );
 }

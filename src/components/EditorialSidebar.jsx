@@ -22,7 +22,8 @@ export default function EditorialSidebar({
     <aside className="flex min-w-0 flex-col gap-6 lg:col-span-4 lg:sticky lg:top-36 lg:self-start">
       {/* 1. Kabar Pilihan (Editor's Picks) */}
       {picks.length > 0 && (
-        <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
+        <RevealOnScroll variant="fade-up" delay={40}>
+          <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between border-b border-brand-outlineVariant/35 pb-2.5">
             <div className="flex items-center gap-2">
               <span className="h-4 w-1.5 rounded-full bg-brand-primary" />
@@ -67,16 +68,17 @@ export default function EditorialSidebar({
               </Link>
             ))}
           </div>
-        </div>
+          </div>
+        </RevealOnScroll>
       )}
 
       {/* 2. Mitra Brand Non-Intrusif */}
-      <RevealOnScroll delay={60}>
+      <RevealOnScroll variant="scale" delay={70}>
         <SponsoredBrandSlot ad={sidebarAd} variant="sidebar" />
       </RevealOnScroll>
 
       {/* 3. Pimpinan Redaksi & Tim Penulis Card */}
-      <RevealOnScroll delay={100}>
+      <RevealOnScroll variant="slide-right" delay={90}>
         <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
         <div className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-brand-primary">
           <ShieldCheck size={14} />
@@ -116,7 +118,7 @@ export default function EditorialSidebar({
 
       {/* 3. Terpopuler Minggu Ini */}
       {mostRead.length > 0 && (
-        <RevealOnScroll delay={120}>
+        <RevealOnScroll variant="fade-up" delay={100}>
           <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between border-b border-brand-outlineVariant/35 pb-2.5">
             <div className="flex items-center gap-2">
@@ -167,7 +169,7 @@ export default function EditorialSidebar({
 
       {/* 5. Klaster Topik */}
       {topics.length > 0 && (
-        <RevealOnScroll delay={140}>
+        <RevealOnScroll variant="fade-up" delay={110}>
           <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
           <div className="mb-3.5 flex items-center justify-between border-b border-brand-outlineVariant/35 pb-2.5">
             <div className="flex items-center gap-2">
@@ -203,12 +205,12 @@ export default function EditorialSidebar({
       )}
 
       {/* 5. Buletin Sidebar */}
-      <RevealOnScroll delay={160}>
+      <RevealOnScroll variant="scale" delay={120}>
         <SidebarNewsletter />
       </RevealOnScroll>
 
       {/* 6. Ruang Kontribusi & Kanal Resmi */}
-      <RevealOnScroll delay={180}>
+      <RevealOnScroll variant="fade-up" delay={130}>
         <div className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
         <h3 className="mb-3 font-headline text-sm font-black uppercase tracking-wider text-brand-ink">
           Ruang Kolaborasi &amp; Arsip

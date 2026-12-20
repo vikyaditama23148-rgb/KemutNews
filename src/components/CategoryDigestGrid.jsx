@@ -49,7 +49,7 @@ export default function CategoryDigestGrid({ articles = [], categories = [] }) {
         const compactList = subStories.slice(0, 3);
 
         return (
-          <RevealOnScroll key={group.slug} delay={(idx % 2) * 100} className="h-full">
+          <RevealOnScroll key={group.slug} variant="stagger" delay={(idx % 2) * 110} className="h-full">
             <div className="flex h-full flex-col rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm">
             {/* Header Bar */}
             <div className="mb-4 flex items-center justify-between border-b border-brand-outlineVariant/35 pb-3">

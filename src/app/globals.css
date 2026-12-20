@@ -63,6 +63,7 @@ html {
 
 body {
   @apply bg-brand-surface text-brand-ink font-broadsheet antialiased transition-colors duration-200;
+  overflow-x: clip;
 }
 
 ::selection {

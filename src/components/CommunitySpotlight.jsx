@@ -2,22 +2,26 @@ import Link from "next/link";
 import Image from "next/image";
 import { formatDate } from "@/lib/format";
 import VerifiedName from "@/components/VerifiedBadge";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export default function CommunitySpotlight({ article }) {
   if (!article) return null;
 
   return (
     <section className="w-full">
-      <div className="mb-4 flex items-center gap-2 bg-brand-surfaceLow px-3 py-2">
-        <span className="h-2.5 w-2.5 bg-brand-tertiaryContainer" />
-        <h2 className="font-headline text-[18px] font-bold uppercase tracking-tight text-brand-ink">
-          Community Spotlight
-        </h2>
-      </div>
-      <Link
-        href={`/artikel/${article.slug}`}
-        className="group grid gap-0 bg-brand-surfaceLowest shadow-sm lg:grid-cols-[280px_1fr]"
-      >
+      <RevealOnScroll variant="fade-up">
+        <div className="mb-4 flex items-center gap-2 bg-brand-surfaceLow px-3 py-2">
+          <span className="h-2.5 w-2.5 bg-brand-tertiaryContainer" />
+          <h2 className="font-headline text-[18px] font-bold uppercase tracking-tight text-brand-ink">
+            Community Spotlight
+          </h2>
+        </div>
+      </RevealOnScroll>
+      <RevealOnScroll variant="slide-left" delay={80}>
+        <Link
+          href={`/artikel/${article.slug}`}
+          className="group grid gap-0 bg-brand-surfaceLowest shadow-sm lg:grid-cols-[280px_1fr]"
+        >
         <div className="relative aspect-[4/3] overflow-hidden bg-brand-surfaceHigh lg:aspect-auto">
           <Image
             src={article.cover_image_url}
@@ -47,6 +51,7 @@ export default function CommunitySpotlight({ article }) {
           </p>
         </div>
       </Link>
+      </RevealOnScroll>
     </section>
   );
 }

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SITE_URL, SITE_NAME, EDITOR_IN_CHIEF } from "@/lib/siteConfig";
 import VerifiedName from "@/components/VerifiedBadge";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const metadata = {
   title: "Tentang Kami",
@@ -87,17 +88,20 @@ export default function TentangPage() {
           </div>
         </dl>
 
-        <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden bg-brand-surfaceContainer">
-          <Image
-            src="https://rkwuogwvahvrcpeakpdi.supabase.co/storage/v1/object/public/kemutnews-media/covers/1789126957809-1000827486.jpg"
-            alt="Keluarga Besar KEMUT"
-            fill
-            sizes="(min-width: 1024px) 800px, 100vw"
-            className="object-cover"
-          />
-        </div>
+        <RevealOnScroll variant="image">
+          <div className="relative mt-8 aspect-[16/9] w-full overflow-hidden bg-brand-surfaceContainer">
+            <Image
+              src="https://rkwuogwvahvrcpeakpdi.supabase.co/storage/v1/object/public/kemutnews-media/covers/1789126957809-1000827486.jpg"
+              alt="Keluarga Besar KEMUT"
+              fill
+              sizes="(min-width: 1024px) 800px, 100vw"
+              className="object-cover"
+            />
+          </div>
+        </RevealOnScroll>
 
-        <div className="prose-kemut mt-8">
+        <RevealOnScroll variant="fade-up" delay={60}>
+          <div className="prose-kemut mt-8">
           <p>
             KEMUTNEWS lahir dari sebuah keinginan sederhana: menjaga agar setiap kabar, kegiatan,
             dan cerita dalam keluarga besar KEMUT tidak hilang begitu saja ditelan waktu. Kami
@@ -119,22 +123,27 @@ export default function TentangPage() {
             dokumentasi dan komunikasi internal keluarga besar KEMUT. Kami terbuka terhadap
             kontribusi luar untuk pemberitaan umum.
           </p>
-        </div>
+          </div>
+        </RevealOnScroll>
       </div>
 
       <div className="mx-auto mt-12 max-w-[1000px]">
-        <div className="mb-6 flex items-center justify-between border-b border-brand-outlineVariant/40 pb-3">
-          <h2 className="font-headline text-xl font-bold text-brand-ink">Yang Kami Percaya</h2>
-        </div>
+        <RevealOnScroll variant="fade-up">
+          <div className="mb-6 flex items-center justify-between border-b border-brand-outlineVariant/40 pb-3">
+            <h2 className="font-headline text-xl font-bold text-brand-ink">Yang Kami Percaya</h2>
+          </div>
+        </RevealOnScroll>
         <div className="grid gap-px bg-brand-outlineVariant/30 sm:grid-cols-3">
-          {BELIEFS.map((b) => (
-            <div key={b.number} className="bg-brand-surfaceLowest p-6">
-              <span className="font-headline text-3xl font-light text-brand-primary/40">
-                {b.number}
-              </span>
-              <h3 className="mt-2 font-headline text-base font-bold text-brand-ink">{b.title}</h3>
-              <p className="mt-2 text-[13px] leading-relaxed text-brand-secondary">{b.desc}</p>
-            </div>
+          {BELIEFS.map((b, idx) => (
+            <RevealOnScroll key={b.number} variant="stagger" delay={idx * 100} className="h-full bg-brand-surfaceLowest">
+              <div className="h-full bg-brand-surfaceLowest p-6">
+                <span className="font-headline text-3xl font-light text-brand-primary/40">
+                  {b.number}
+                </span>
+                <h3 className="mt-2 font-headline text-base font-bold text-brand-ink">{b.title}</h3>
+                <p className="mt-2 text-[13px] leading-relaxed text-brand-secondary">{b.desc}</p>
+              </div>
+            </RevealOnScroll>
           ))}
         </div>
       </div>

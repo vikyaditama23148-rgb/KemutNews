@@ -38,6 +38,7 @@ import BlockRenderer from "@/components/editorial/BlockRenderer";
 import ArticleToc from "@/components/ArticleToc";
 import SidebarNewsletter from "@/components/SidebarNewsletter";
 import SponsoredBrandSlot from "@/components/SponsoredBrandSlot";
+import RevealOnScroll from "@/components/RevealOnScroll";
 import { pickAdForSlot } from "@/lib/adsConfig";
 import JsonLd from "@/components/JsonLd";
 import VerifiedName, { isVerifiedAuthor } from "@/components/VerifiedBadge";
@@ -284,7 +285,8 @@ export default async function ArticlePage({ params }) {
           <div className="min-w-0 lg:col-span-2">
             {/* Featured Image */}
             {article.cover_image_url && (
-              <figure className="mb-6">
+              <RevealOnScroll variant="image">
+                <figure className="mb-6">
                 <div className="relative overflow-hidden rounded-2xl bg-brand-night shadow-md">
                   {/* Latar blur halus agar foto potret tetap tampil utuh & estetis */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -319,7 +321,8 @@ export default async function ArticlePage({ params }) {
                     {article.image_credit && <span className="font-semibold">Foto: {article.image_credit}</span>}
                   </figcaption>
                 )}
-              </figure>
+                </figure>
+              </RevealOnScroll>
             )}
 
             {/* Article Header */}
@@ -495,7 +498,8 @@ export default async function ArticlePage({ params }) {
 
             {/* Sources & References */}
             {Array.isArray(article.sources) && article.sources.length > 0 && (
-              <section className="mt-8 rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLow/60 p-5">
+              <RevealOnScroll variant="fade-up">
+                <section className="mt-8 rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLow/60 p-5">
                 <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-ink">
                   <BookOpen size={14} className="text-brand-primary" />
                   <span>Sumber &amp; Referensi</span>
@@ -525,12 +529,14 @@ export default async function ArticlePage({ params }) {
                     );
                   })}
                 </ul>
-              </section>
+                </section>
+              </RevealOnScroll>
             )}
 
             {/* Update / Correction Disclosure */}
             {Array.isArray(article.update_history) && article.update_history.length > 0 && (
-              <section className="mt-6 rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-4 text-xs">
+              <RevealOnScroll variant="fade-up">
+                <section className="mt-6 rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-4 text-xs">
                 <div className="mb-2 flex items-center gap-1.5 font-bold text-brand-ink">
                   <History size={13} className="text-brand-primary" />
                   <span>Riwayat Pembaruan &amp; Koreksi</span>
@@ -542,13 +548,16 @@ export default async function ArticlePage({ params }) {
                     </li>
                   ))}
                 </ul>
-              </section>
+                </section>
+              </RevealOnScroll>
             )}
 
             {/* Reactions */}
-            <div id="reaksi-pembaca" className="mt-8 scroll-mt-28">
-              <ArticleReactions slug={article.slug} initialCounts={reactionCounts} />
-            </div>
+            <RevealOnScroll variant="scale">
+              <div id="reaksi-pembaca" className="mt-8 scroll-mt-28">
+                <ArticleReactions slug={article.slug} initialCounts={reactionCounts} />
+              </div>
+            </RevealOnScroll>
 
             {/* Tags & Share */}
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-brand-outlineVariant/40 pt-6">
@@ -612,7 +621,8 @@ export default async function ArticlePage({ params }) {
             </div>
 
             {/* Author Info Card & Collaborators */}
-            <div className="mt-8 space-y-4 rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-sm">
+            <RevealOnScroll variant="slide-left">
+              <div className="mt-8 space-y-4 rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-sm">
               <div className="flex items-center gap-3.5">
                 <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-sm font-bold text-brand-secondary">
                   {article.author?.avatar_url ? (
@@ -720,7 +730,8 @@ export default async function ArticlePage({ params }) {
                   </div>
                 </div>
               )}
-            </div>
+              </div>
+            </RevealOnScroll>
           </div>
 
           {/* RIGHT COLUMN: SIDEBAR */}
@@ -729,7 +740,8 @@ export default async function ArticlePage({ params }) {
             <ArticleToc items={tocItems} />
 
             {/* 2. Promo / Agenda Card */}
-            <div className="relative overflow-hidden rounded-2xl bg-brand-night p-6 text-white shadow-lg">
+            <RevealOnScroll variant="scale" delay={60}>
+              <div className="relative overflow-hidden rounded-2xl bg-brand-night p-6 text-white shadow-lg">
               <div
                 className="pointer-events-none absolute inset-0 opacity-20"
                 style={{
@@ -756,11 +768,13 @@ export default async function ArticlePage({ params }) {
                   <ArrowRight size={13} />
                 </Link>
               </div>
-            </div>
+              </div>
+            </RevealOnScroll>
 
             {/* 3. Artikel Terkait */}
             {sidebarRelated.length > 0 && (
-              <div className="rounded-2xl border border-[#d6def2] bg-[#eef2fb] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:bg-brand-surfaceLowest">
+              <RevealOnScroll variant="fade-up" delay={80}>
+                <div className="rounded-2xl border border-[#d6def2] bg-[#eef2fb] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:bg-brand-surfaceLowest">
                 <h3 className="mb-5 font-headline text-base font-bold text-brand-ink">
                   Artikel Terkait
                 </h3>
@@ -797,12 +811,14 @@ export default async function ArticlePage({ params }) {
                     </Link>
                   ))}
                 </div>
-              </div>
+                </div>
+              </RevealOnScroll>
             )}
 
             {/* 4. Paling Dibaca */}
             {mostRead && mostRead.length > 0 && (
-              <div className="rounded-2xl border border-[#d6def2] bg-[#eef2fb] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:bg-brand-surfaceLowest">
+              <RevealOnScroll variant="fade-up" delay={95}>
+                <div className="rounded-2xl border border-[#d6def2] bg-[#eef2fb] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:bg-brand-surfaceLowest">
                 <div className="mb-5 flex items-center gap-2">
                   <TrendingUp size={16} className="text-brand-primary" />
                   <h3 className="font-headline text-base font-bold text-brand-ink">
@@ -826,17 +842,23 @@ export default async function ArticlePage({ params }) {
                     </li>
                   ))}
                 </ol>
-              </div>
+                </div>
+              </RevealOnScroll>
             )}
 
             {/* 5. Newsletter */}
-            <SidebarNewsletter />
+            <RevealOnScroll variant="scale" delay={110}>
+              <SidebarNewsletter />
+            </RevealOnScroll>
 
             {/* 5b. Mitra Brand Non-Intrusif */}
-            <SponsoredBrandSlot ad={articleSidebarAd} variant="sidebar" />
+            <RevealOnScroll variant="scale" delay={120}>
+              <SponsoredBrandSlot ad={articleSidebarAd} variant="sidebar" />
+            </RevealOnScroll>
 
             {/* 6. Editorial Quote Box */}
-            <div className="relative rounded-2xl border border-brand-primary/25 border-l-4 border-l-brand-primary bg-[#fdf2f2] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:border-l-brand-primary dark:bg-brand-surfaceLow">
+            <RevealOnScroll variant="slide-right" delay={130}>
+              <div className="relative rounded-2xl border border-brand-primary/25 border-l-4 border-l-brand-primary bg-[#fdf2f2] p-6 shadow-sm dark:border-brand-outlineVariant/50 dark:border-l-brand-primary dark:bg-brand-surfaceLow">
               <Quote
                 size={26}
                 className="pointer-events-none absolute left-4 top-4 text-brand-primary/15"
@@ -849,15 +871,18 @@ export default async function ArticlePage({ params }) {
               <div className="ml-4 text-[10px] font-bold uppercase tracking-widest text-brand-primary">
                 REDAKSI KEMUTNEWS
               </div>
-            </div>
+              </div>
+            </RevealOnScroll>
           </aside>
         </div>
 
         {/* SLOT MITRA BRAND AKHIR ARTIKEL (NON-INTRUSIF) */}
         {articleBottomAd && (
-          <div className="mt-10">
-            <SponsoredBrandSlot ad={articleBottomAd} variant="inline" />
-          </div>
+          <RevealOnScroll variant="scale" delay={60}>
+            <div className="mt-10">
+              <SponsoredBrandSlot ad={articleBottomAd} variant="inline" />
+            </div>
+          </RevealOnScroll>
         )}
 
         {/* FULL-WIDTH COMMENTS SECTION */}
@@ -865,44 +890,50 @@ export default async function ArticlePage({ params }) {
           id="comments-section"
           className="mt-14 scroll-mt-28 border-t border-brand-outlineVariant/40 pt-10"
         >
-          <div className="mb-6 flex flex-wrap items-center gap-3">
-            <h2 className="font-headline text-xl font-extrabold text-brand-ink sm:text-2xl">
-              Komentar{" "}
-              <span className="text-brand-primary">({comments.length})</span>
-            </h2>
-          </div>
+          <RevealOnScroll variant="fade-up">
+            <div className="mb-6 flex flex-wrap items-center gap-3">
+              <h2 className="font-headline text-xl font-extrabold text-brand-ink sm:text-2xl">
+                Komentar{" "}
+                <span className="text-brand-primary">({comments.length})</span>
+              </h2>
+            </div>
+          </RevealOnScroll>
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
             {/* Comments list */}
             <div className="lg:col-span-2">
-              <CommentList comments={comments} />
+              <RevealOnScroll variant="fade-up" delay={60}>
+                <CommentList comments={comments} />
+              </RevealOnScroll>
             </div>
 
             {/* Sticky CTA + Comment Form */}
             <div className="lg:col-span-1">
-              <div className="space-y-4 lg:sticky lg:top-28">
-                <div className="comment-cta-card relative overflow-hidden rounded-2xl p-5 text-white shadow-lg">
-                  <div className="comment-cta-glow" />
-                  <div className="relative z-10 flex items-center gap-3">
-                    <div className="comment-cta-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15">
-                      <MessageCircle size={20} />
-                    </div>
-                    <div>
-                      <div className="text-sm font-bold leading-tight">Apa pendapatmu?</div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-white/85">
-                        Yuk tulis komentar, pendapatmu bisa memberi inspirasi bagi pembaca lain!
-                      </p>
+              <RevealOnScroll variant="scale" delay={90} className="lg:sticky lg:top-28">
+                <div className="space-y-4">
+                  <div className="comment-cta-card relative overflow-hidden rounded-2xl p-5 text-white shadow-lg">
+                    <div className="comment-cta-glow" />
+                    <div className="relative z-10 flex items-center gap-3">
+                      <div className="comment-cta-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15">
+                        <MessageCircle size={20} />
+                      </div>
+                      <div>
+                        <div className="text-sm font-bold leading-tight">Apa pendapatmu?</div>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-white/85">
+                          Yuk tulis komentar, pendapatmu bisa memberi inspirasi bagi pembaca lain!
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
-                  <h3 className="mb-4 font-headline text-base font-bold text-brand-ink">
-                    Tulis Komentar
-                  </h3>
-                  <CommentForm articleSlug={article.slug} />
+                  <div className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm">
+                    <h3 className="mb-4 font-headline text-base font-bold text-brand-ink">
+                      Tulis Komentar
+                    </h3>
+                    <CommentForm articleSlug={article.slug} />
+                  </div>
                 </div>
-              </div>
+              </RevealOnScroll>
             </div>
           </div>
         </section>

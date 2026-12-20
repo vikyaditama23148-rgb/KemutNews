@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Users } from "lucide-react";
 import { getPublicAuthors } from "@/lib/data";
 import VerifiedName from "@/components/VerifiedBadge";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const metadata = {
   title: "Penulis & Tim Redaksi",
@@ -34,12 +35,12 @@ export default async function AuthorsDirectoryPage() {
       </header>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {authors.map((author) => (
-          <Link
-            key={author.slug}
-            href={author.profileHref}
-            className="group flex flex-col justify-between rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm transition hover:border-brand-primary/40"
-          >
+        {authors.map((author, idx) => (
+          <RevealOnScroll key={author.slug} variant="stagger" delay={(idx % 3) * 95} className="h-full">
+            <Link
+              href={author.profileHref}
+              className="group flex h-full flex-col justify-between rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm transition hover:border-brand-primary/40"
+            >
             <div>
               <div className="flex items-center gap-3.5">
                 <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-surfaceContainer text-sm font-bold text-brand-secondary">
@@ -81,7 +82,8 @@ export default async function AuthorsDirectoryPage() {
             <p className="mt-4 border-t border-brand-outlineVariant/30 pt-3 text-xs font-semibold text-brand-ink">
               {author.articleCount} Artikel Diterbitkan →
             </p>
-          </Link>
+            </Link>
+          </RevealOnScroll>
         ))}
       </div>
     </div>

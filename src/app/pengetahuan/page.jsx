@@ -7,6 +7,7 @@ import {
 } from "@/lib/data";
 import { KNOWLEDGE_DOMAINS, getEntityTypeLabel } from "@/lib/editorial/ecosystemConfig";
 import NewsCard from "@/components/NewsCard";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const metadata = {
   title: "KEMUT Knowledge Center — Pusat Pengetahuan & Dokumentasi",
@@ -57,24 +58,27 @@ export default async function KnowledgeCenterPage() {
 
       {/* 10 Domain Knowledge */}
       <section className="mb-12">
-        <div className="mb-5 flex items-center justify-between border-b border-brand-outlineVariant/40 pb-3">
-          <h2 className="flex items-center gap-2 font-headline text-xl font-bold text-brand-ink">
-            <Compass size={18} className="text-brand-primary" /> Bidang Pengetahuan
-          </h2>
-          <span className="text-xs font-semibold text-brand-secondary">10 Fokus Dokumentasi</span>
-        </div>
+        <RevealOnScroll variant="fade-up">
+          <div className="mb-5 flex items-center justify-between border-b border-brand-outlineVariant/40 pb-3">
+            <h2 className="flex items-center gap-2 font-headline text-xl font-bold text-brand-ink">
+              <Compass size={18} className="text-brand-primary" /> Bidang Pengetahuan
+            </h2>
+            <span className="text-xs font-semibold text-brand-secondary">10 Fokus Dokumentasi</span>
+          </div>
+        </RevealOnScroll>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {KNOWLEDGE_DOMAINS.map((dom) => (
-            <Link
-              key={dom.slug}
-              href={`/cari?q=${encodeURIComponent(dom.name)}`}
-              className="group rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-4 shadow-sm transition hover:border-brand-primary/40"
-            >
-              <h3 className="font-headline text-sm font-bold text-brand-ink group-hover:text-brand-primary">
-                {dom.name}
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-brand-secondary">{dom.summary}</p>
-            </Link>
+          {KNOWLEDGE_DOMAINS.map((dom, idx) => (
+            <RevealOnScroll key={dom.slug} variant="stagger" delay={(idx % 5) * 75} className="h-full">
+              <Link
+                href={`/cari?q=${encodeURIComponent(dom.name)}`}
+                className="group block h-full rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-4 shadow-sm transition hover:border-brand-primary/40"
+              >
+                <h3 className="font-headline text-sm font-bold text-brand-ink group-hover:text-brand-primary">
+                  {dom.name}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-brand-secondary">{dom.summary}</p>
+              </Link>
+            </RevealOnScroll>
           ))}
         </div>
       </section>
@@ -82,21 +86,23 @@ export default async function KnowledgeCenterPage() {
       {/* Topic Clusters */}
       {knowledgeTopics.length > 0 && (
         <section className="mb-12">
-          <div className="mb-5 flex items-center justify-between border-b border-brand-outlineVariant/40 pb-3">
-            <h2 className="flex items-center gap-2 font-headline text-xl font-bold text-brand-ink">
-              <Layers size={18} className="text-brand-primary" /> Klaster Topik Terstruktur
-            </h2>
-            <Link href="/topik" className="text-xs font-bold text-brand-primary hover:underline">
-              Lihat Semua Topik →
-            </Link>
-          </div>
+          <RevealOnScroll variant="fade-up">
+            <div className="mb-5 flex items-center justify-between border-b border-brand-outlineVariant/40 pb-3">
+              <h2 className="flex items-center gap-2 font-headline text-xl font-bold text-brand-ink">
+                <Layers size={18} className="text-brand-primary" /> Klaster Topik Terstruktur
+              </h2>
+              <Link href="/topik" className="text-xs font-bold text-brand-primary hover:underline">
+                Lihat Semua Topik →
+              </Link>
+            </div>
+          </RevealOnScroll>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {knowledgeTopics.map((topic) => (
-              <Link
-                key={topic.slug}
-                href={`/topik/${topic.slug}`}
-                className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-sm transition hover:border-brand-primary/40"
-              >
+            {knowledgeTopics.map((topic, idx) => (
+              <RevealOnScroll key={topic.slug} variant="stagger" delay={(idx % 3) * 90} className="h-full">
+                <Link
+                  href={`/topik/${topic.slug}`}
+                  className="block h-full rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-5 shadow-sm transition hover:border-brand-primary/40"
+                >
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-headline text-base font-bold text-brand-ink">{topic.name}</h3>
                   <span className="rounded-full bg-brand-surfaceLow px-2.5 py-0.5 text-[10px] font-bold text-brand-primary">
@@ -113,7 +119,8 @@ export default async function KnowledgeCenterPage() {
                     ))}
                   </div>
                 )}
-              </Link>
+                </Link>
+              </RevealOnScroll>
             ))}
           </div>
         </section>
@@ -121,12 +128,14 @@ export default async function KnowledgeCenterPage() {
 
       {/* Artikel Knowledge Center */}
       <section className="mb-12">
-        <div className="mb-5 flex items-center justify-between border-b border-brand-outlineVariant/40 pb-3">
-          <h2 className="font-headline text-xl font-bold text-brand-ink">
-            Artikel Referensi, Dokumentasi &amp; Explainer
-          </h2>
-          <span className="text-xs font-semibold text-brand-secondary">{articles.length} Artikel</span>
-        </div>
+        <RevealOnScroll variant="fade-up">
+          <div className="mb-5 flex items-center justify-between border-b border-brand-outlineVariant/40 pb-3">
+            <h2 className="font-headline text-xl font-bold text-brand-ink">
+              Artikel Referensi, Dokumentasi &amp; Explainer
+            </h2>
+            <span className="text-xs font-semibold text-brand-secondary">{articles.length} Artikel</span>
+          </div>
+        </RevealOnScroll>
 
         {articles.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-brand-outlineVariant/50 bg-brand-surfaceLowest p-8 text-center text-sm text-brand-secondary">
@@ -134,8 +143,10 @@ export default async function KnowledgeCenterPage() {
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article) => (
-              <NewsCard key={article.slug} article={article} />
+            {articles.map((article, idx) => (
+              <RevealOnScroll key={article.slug} variant="stagger" delay={(idx % 3) * 95}>
+                <NewsCard article={article} />
+              </RevealOnScroll>
             ))}
           </div>
         )}
@@ -143,7 +154,8 @@ export default async function KnowledgeCenterPage() {
 
       {/* Entities Quick Links */}
       {entities.length > 0 && (
-        <section className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLow p-6">
+        <RevealOnScroll variant="scale">
+          <section className="rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLow p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-headline text-lg font-bold text-brand-ink">Entitas Terkait</h2>
             <Link href="/entitas" className="text-xs font-bold text-brand-primary hover:underline">
@@ -162,7 +174,8 @@ export default async function KnowledgeCenterPage() {
               </Link>
             ))}
           </div>
-        </section>
+          </section>
+        </RevealOnScroll>
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { getTopicBySlug, getPublicEntities } from "@/lib/data";
 import { SITE_URL, SITE_NAME } from "@/lib/siteConfig";
 import NewsCard from "@/components/NewsCard";
 import JsonLd from "@/components/JsonLd";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export async function generateMetadata({ params }) {
   const result = await getTopicBySlug(params.slug);
@@ -87,8 +88,10 @@ export default async function TopicDetailPage({ params }) {
           </p>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article) => (
-              <NewsCard key={article.slug} article={article} />
+            {articles.map((article, idx) => (
+              <RevealOnScroll key={article.slug} variant="stagger" delay={(idx % 3) * 95}>
+                <NewsCard article={article} />
+              </RevealOnScroll>
             ))}
           </div>
         )}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getArticlesByAuthorName } from "@/lib/data";
 import NewsCard from "@/components/NewsCard";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://kemut-news.vercel.app";
 const AUTHOR_NAME = "Viky Aditama";
@@ -87,12 +88,14 @@ export default async function PimpinanRedaksiPage() {
 
       {/* Artikel yang ditulis langsung oleh Viky Aditama */}
       <section className="mt-12">
-        <div className="mb-6 flex items-center gap-2 border-b border-brand-outlineVariant/40 pb-3">
-          <span className="h-2.5 w-2.5 bg-brand-primary" />
-          <h2 className="font-headline text-lg font-bold uppercase tracking-tight text-brand-ink">
-            Artikel oleh {AUTHOR_NAME}
-          </h2>
-        </div>
+        <RevealOnScroll variant="fade-up">
+          <div className="mb-6 flex items-center gap-2 border-b border-brand-outlineVariant/40 pb-3">
+            <span className="h-2.5 w-2.5 bg-brand-primary" />
+            <h2 className="font-headline text-lg font-bold uppercase tracking-tight text-brand-ink">
+              Artikel oleh {AUTHOR_NAME}
+            </h2>
+          </div>
+        </RevealOnScroll>
 
         {articles.length === 0 ? (
           <p className="py-8 text-center text-sm text-brand-secondary">
@@ -102,8 +105,10 @@ export default async function PimpinanRedaksiPage() {
           </p>
         ) : (
           <div className="grid gap-px bg-brand-outlineVariant/30 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article) => (
-              <NewsCard key={article.slug} article={article} />
+            {articles.map((article, idx) => (
+              <RevealOnScroll key={article.slug} variant="stagger" delay={(idx % 3) * 95}>
+                <NewsCard article={article} />
+              </RevealOnScroll>
             ))}
           </div>
         )}

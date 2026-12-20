@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Layers, ArrowRight } from "lucide-react";
 import { getPublicTopics } from "@/lib/data";
 import { getDivisionMeta } from "@/lib/editorial/ecosystemConfig";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const metadata = {
   title: "Topik Utama & Klaster Pengetahuan",
@@ -33,14 +34,14 @@ export default async function TopicsDirectoryPage() {
       </header>
 
       <div className="grid gap-5 md:grid-cols-2">
-        {topics.map((topic) => {
+        {topics.map((topic, idx) => {
           const divMeta = getDivisionMeta(topic.division);
           return (
-            <Link
-              key={topic.slug}
-              href={`/topik/${topic.slug}`}
-              className="group flex flex-col justify-between rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm transition hover:border-brand-primary/40"
-            >
+            <RevealOnScroll key={topic.slug} variant="stagger" delay={(idx % 2) * 95} className="h-full">
+              <Link
+                href={`/topik/${topic.slug}`}
+                className="group flex h-full flex-col justify-between rounded-2xl border border-brand-outlineVariant/30 bg-brand-surfaceLowest p-6 shadow-sm transition hover:border-brand-primary/40"
+              >
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="rounded-full bg-brand-primary/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-primary">
@@ -69,7 +70,8 @@ export default async function TopicsDirectoryPage() {
               <div className="mt-5 flex items-center gap-1.5 text-xs font-bold text-brand-primary">
                 Buka Halaman Topik <ArrowRight size={13} />
               </div>
-            </Link>
+              </Link>
+            </RevealOnScroll>
           );
         })}
       </div>

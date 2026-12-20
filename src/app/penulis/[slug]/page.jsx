@@ -7,6 +7,7 @@ import { SITE_URL, SITE_NAME } from "@/lib/siteConfig";
 import VerifiedName from "@/components/VerifiedBadge";
 import NewsCard from "@/components/NewsCard";
 import JsonLd from "@/components/JsonLd";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export async function generateMetadata({ params }) {
   const result = await getPublicAuthorBySlug(params.slug);
@@ -115,8 +116,10 @@ export default async function AuthorProfilePage({ params }) {
           </p>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article) => (
-              <NewsCard key={article.slug} article={article} />
+            {articles.map((article, idx) => (
+              <RevealOnScroll key={article.slug} variant="stagger" delay={(idx % 3) * 95}>
+                <NewsCard article={article} />
+              </RevealOnScroll>
             ))}
           </div>
         )}

@@ -168,9 +168,7 @@ export default async function HomePage() {
                 latest={safeLatest}
               />
 
-              <RevealOnScroll delay={80}>
-                <LatestEditorialSection articles={latestFeed} />
-              </RevealOnScroll>
+              <LatestEditorialSection articles={latestFeed} />
 
               <CategoryDigestGrid
                 articles={mergedDigestArticles}
@@ -190,39 +188,29 @@ export default async function HomePage() {
       </section>
 
       {/* SLOT MITRA BRAND RAMPING (NON-INTRUSIF) */}
-      <RevealOnScroll delay={60}>
+      <RevealOnScroll variant="scale" delay={60}>
         <SponsoredBrandSlot ad={inlineAd} variant="inline" />
       </RevealOnScroll>
 
       {/* BAND SOROTAN KHUSUS KEMUT (DARK SPOTLIGHT) */}
-      <RevealOnScroll delay={80}>
+      <RevealOnScroll variant="slide-left" delay={70}>
         <EditorialSpotlightBand articles={spotlightPool} />
       </RevealOnScroll>
 
       {/* DOKUMENTASI, TOKOH, GALERI, VIDEO & AGENDA */}
       <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-10 sm:px-6 lg:px-8">
-        <RevealOnScroll delay={60}>
-          <CommunitySpotlight article={spotlight} />
-        </RevealOnScroll>
-        <RevealOnScroll delay={80}>
-          <TokohSection tokoh={tokoh} />
-        </RevealOnScroll>
-        <RevealOnScroll delay={80}>
-          <GallerySection items={gallery} />
-        </RevealOnScroll>
-        <RevealOnScroll delay={80}>
-          <VideoSection videos={videos} />
-        </RevealOnScroll>
-        <RevealOnScroll delay={80}>
-          <AgendaSection items={agenda} />
-        </RevealOnScroll>
+        <CommunitySpotlight article={spotlight} />
+        <TokohSection tokoh={tokoh} />
+        <GallerySection items={gallery} />
+        <VideoSection videos={videos} />
+        <AgendaSection items={agenda} />
       </div>
 
       {/* KEMUT Knowledge Center & Klaster Topik */}
       {topics.length > 0 && (
         <section className="border-t border-brand-outlineVariant/30 bg-brand-surfaceLow/70 py-12">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <RevealOnScroll>
+            <RevealOnScroll variant="fade-up">
               <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-widest text-brand-primary">
@@ -244,7 +232,7 @@ export default async function HomePage() {
             </RevealOnScroll>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {topics.slice(0, 4).map((t, idx) => (
-                <RevealOnScroll key={t.slug} delay={idx * 90}>
+                <RevealOnScroll key={t.slug} variant="stagger" delay={(idx % 4) * 95}>
                   <Link
                     href={`/topik/${t.slug}`}
                     className="group block h-full rounded-2xl border border-brand-outlineVariant/35 bg-brand-surfaceLowest p-5 shadow-sm transition hover:border-brand-primary/40"
@@ -267,7 +255,7 @@ export default async function HomePage() {
       )}
 
       {/* CTA Kolaborasi / Kirim Kabar */}
-      <RevealOnScroll delay={80}>
+      <RevealOnScroll variant="slide-right" delay={70}>
         <section className="px-4 py-12 sm:px-6 lg:px-8">
           <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 overflow-hidden rounded-3xl bg-brand-night p-8 text-white shadow-xl sm:p-12 md:flex-row md:items-center md:p-14">
             <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-brand-primary opacity-25 blur-[100px]" />
@@ -303,7 +291,7 @@ export default async function HomePage() {
         </section>
       </RevealOnScroll>
 
-      <RevealOnScroll delay={80}>
+      <RevealOnScroll variant="scale" delay={60}>
         <NewsletterCTA />
       </RevealOnScroll>
     </>

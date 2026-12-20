@@ -10,6 +10,7 @@ import {
 import { SITE_URL } from "@/lib/siteConfig";
 import NewsCard from "@/components/NewsCard";
 import TrendingSidebar from "@/components/TrendingSidebar";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 // Selalu ambil data terbaru — jangan bekukan daftar artikel per kategori
 export const dynamic = "force-dynamic";
@@ -80,22 +81,26 @@ export default async function CategoryPage({ params, searchParams }) {
           <div className="min-w-0">
             {/* Featured pertama (pada halaman 1), lebih besar */}
             {featured && page === 1 && (
-              <div className="mb-6">
+              <RevealOnScroll variant="image" className="mb-6">
                 <NewsCard article={featured} />
-              </div>
+              </RevealOnScroll>
             )}
 
             {/* Sisanya, grid */}
             {(page === 1 ? rest : articles).length > 0 && (
               <>
-                <div className="mb-4 border-b border-brand-outlineVariant/40 pb-2">
-                  <h2 className="text-[11px] font-bold uppercase tracking-widest text-brand-secondary">
-                    {page === 1 ? "Berita Lainnya" : `Arsip Halaman ${page}`}
-                  </h2>
-                </div>
+                <RevealOnScroll variant="fade-up">
+                  <div className="mb-4 border-b border-brand-outlineVariant/40 pb-2">
+                    <h2 className="text-[11px] font-bold uppercase tracking-widest text-brand-secondary">
+                      {page === 1 ? "Berita Lainnya" : `Arsip Halaman ${page}`}
+                    </h2>
+                  </div>
+                </RevealOnScroll>
                 <div className="grid gap-px bg-brand-outlineVariant/30 sm:grid-cols-2">
-                  {(page === 1 ? rest : articles).map((article) => (
-                    <NewsCard key={article.slug} article={article} />
+                  {(page === 1 ? rest : articles).map((article, idx) => (
+                    <RevealOnScroll key={article.slug} variant="stagger" delay={(idx % 2) * 95}>
+                      <NewsCard article={article} />
+                    </RevealOnScroll>
                   ))}
                 </div>
               </>
@@ -145,10 +150,13 @@ export default async function CategoryPage({ params, searchParams }) {
 
           {/* SIDEBAR */}
           <aside className="flex flex-col gap-6">
-            <TrendingSidebar articles={mostRead} />
+            <RevealOnScroll variant="slide-right">
+              <TrendingSidebar articles={mostRead} />
+            </RevealOnScroll>
 
             {topics.length > 0 && (
-              <div className="bg-brand-surfaceLowest p-5 shadow-sm">
+              <RevealOnScroll variant="fade-up" delay={90}>
+                <div className="bg-brand-surfaceLowest p-5 shadow-sm">
                 <h3 className="mb-3 border-b border-brand-outlineVariant/40 pb-3 text-[13px] font-bold uppercase tracking-wide text-brand-ink">
                   Klaster Topik Utama
                 </h3>
@@ -163,10 +171,12 @@ export default async function CategoryPage({ params, searchParams }) {
                     </Link>
                   ))}
                 </div>
-              </div>
+                </div>
+              </RevealOnScroll>
             )}
 
-            <div className="bg-brand-surfaceLowest p-5 shadow-sm">
+            <RevealOnScroll variant="fade-up" delay={120}>
+              <div className="bg-brand-surfaceLowest p-5 shadow-sm">
               <h3 className="mb-3 border-b border-brand-outlineVariant/40 pb-3 text-[13px] font-bold uppercase tracking-wide text-brand-ink">
                 Jelajahi Kategori Lain
               </h3>
@@ -185,7 +195,8 @@ export default async function CategoryPage({ params, searchParams }) {
                     </li>
                   ))}
               </ul>
-            </div>
+              </div>
+            </RevealOnScroll>
           </aside>
         </div>
       )}

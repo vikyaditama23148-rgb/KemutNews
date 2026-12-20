@@ -207,9 +207,9 @@ export default function ArticlePreviewPane({
             </header>
 
             {hasBlocks ? (
-              <BlockRenderer blocks={blocks} />
+              <BlockRenderer blocks={blocks} animate={false} />
             ) : (
-              <ArticleBody content={legacyMarkdown || "Belum ada isi artikel."} />
+              <ArticleBody content={legacyMarkdown || "Belum ada isi artikel."} animate={false} />
             )}
 
             {sources.length > 0 && (

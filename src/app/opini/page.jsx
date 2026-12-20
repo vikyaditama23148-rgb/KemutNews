@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MessageSquareQuote, Info } from "lucide-react";
 import { getArticlesByDivision } from "@/lib/data";
 import NewsCard from "@/components/NewsCard";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const metadata = {
   title: "Opini, Editorial & Kolom Perspektif",
@@ -32,12 +33,14 @@ export default async function OpiniPage() {
         </p>
       </header>
 
-      <div className="mb-8 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-brand-ink">
-        <Info size={16} className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-300" />
-        <p>
-          <strong>Pemisahan Fakta &amp; Opini:</strong> Seluruh naskah di kanal ini merupakan pandangan penulis atau sikap editorial redaksi, dan secara sadar dipisahkan dari laporan berita faktual di ruang pemberitaan utama.
-        </p>
-      </div>
+      <RevealOnScroll variant="slide-left">
+        <div className="mb-8 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-brand-ink">
+          <Info size={16} className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-300" />
+          <p>
+            <strong>Pemisahan Fakta &amp; Opini:</strong> Seluruh naskah di kanal ini merupakan pandangan penulis atau sikap editorial redaksi, dan secara sadar dipisahkan dari laporan berita faktual di ruang pemberitaan utama.
+          </p>
+        </div>
+      </RevealOnScroll>
 
       {articles.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-brand-outlineVariant/50 bg-brand-surfaceLowest p-10 text-center text-sm text-brand-secondary">
@@ -45,8 +48,10 @@ export default async function OpiniPage() {
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {articles.map((article) => (
-            <NewsCard key={article.slug} article={article} />
+          {articles.map((article, idx) => (
+            <RevealOnScroll key={article.slug} variant="stagger" delay={(idx % 3) * 95}>
+              <NewsCard article={article} />
+            </RevealOnScroll>
           ))}
         </div>
       )}

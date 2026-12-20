@@ -1,5 +1,6 @@
 import { getAgendaItems } from "@/lib/data";
 import AgendaCard from "@/components/AgendaCard";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Agenda" };
@@ -33,7 +34,9 @@ export default async function AgendaPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {items.map((item, i) => (
-            <AgendaCard key={`${item.title}-${i}`} item={item} />
+            <RevealOnScroll key={`${item.title}-${i}`} variant="stagger" delay={(i % 4) * 90}>
+              <AgendaCard item={item} />
+            </RevealOnScroll>
           ))}
         </div>
       )}

@@ -14,7 +14,8 @@ export default function LatestEditorialSection({ articles = [] }) {
   return (
     <section className="rounded-2xl border border-brand-outlineVariant/40 bg-brand-surfaceLowest p-5 shadow-sm sm:p-6">
       {/* Section Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-brand-outlineVariant/35 pb-3.5">
+      <RevealOnScroll variant="fade-up">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-brand-outlineVariant/35 pb-3.5">
         <div className="flex items-center gap-2.5">
           <span className="h-5 w-1.5 rounded-full bg-brand-primary" />
           <h2 className="font-headline text-lg font-black uppercase tracking-tight text-brand-ink sm:text-xl">
@@ -30,30 +31,34 @@ export default function LatestEditorialSection({ articles = [] }) {
         >
           Semua Kabar <ArrowRight size={13} />
         </Link>
-      </div>
+        </div>
+      </RevealOnScroll>
 
       {/* Lead Article */}
       {lead && (
         <article className="group mb-6 grid gap-5 border-b border-brand-outlineVariant/30 pb-6 sm:grid-cols-[1.1fr_1fr]">
-          <Link
-            href={`/artikel/${lead.slug}`}
-            className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-brand-surfaceContainer"
-          >
-            <Image
-              src={lead.cover_image_url}
-              alt={lead.title}
-              fill
-              sizes="(min-width: 1024px) 380px, 100vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            {lead.category && (
-              <span className="absolute left-3 top-3 rounded-full bg-brand-primary px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                {lead.category.name}
-              </span>
-            )}
-          </Link>
+          <RevealOnScroll variant="image">
+            <Link
+              href={`/artikel/${lead.slug}`}
+              className="relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-brand-surfaceContainer"
+            >
+              <Image
+                src={lead.cover_image_url}
+                alt={lead.title}
+                fill
+                sizes="(min-width: 1024px) 380px, 100vw"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              {lead.category && (
+                <span className="absolute left-3 top-3 rounded-full bg-brand-primary px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">
+                  {lead.category.name}
+                </span>
+              )}
+            </Link>
+          </RevealOnScroll>
 
-          <div className="flex flex-col justify-between">
+          <RevealOnScroll variant="fade-up" delay={90} className="flex flex-col justify-between">
+            <div className="flex h-full flex-col justify-between">
             <div>
               <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-brand-secondary">
                 <span className="inline-flex items-center gap-1">
@@ -99,7 +104,8 @@ export default function LatestEditorialSection({ articles = [] }) {
                 Selengkapnya <ArrowRight size={12} />
               </Link>
             </div>
-          </div>
+            </div>
+          </RevealOnScroll>
         </article>
       )}
 
@@ -107,7 +113,7 @@ export default function LatestEditorialSection({ articles = [] }) {
       {listItems.length > 0 && (
         <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
           {listItems.map((article, idx) => (
-            <RevealOnScroll key={article.slug} delay={(idx % 2) * 80}>
+            <RevealOnScroll key={article.slug} variant="stagger" delay={(idx % 2) * 95}>
               <Link
                 href={`/artikel/${article.slug}`}
                 className="group flex items-start gap-3.5 rounded-xl p-1.5 transition hover:bg-brand-surfaceLow/60"
