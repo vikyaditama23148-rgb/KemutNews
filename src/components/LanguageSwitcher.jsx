@@ -300,7 +300,7 @@ export default function LanguageSwitcher({ variant = "header" }) {
         <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-white/60">
           <span className="flex items-center gap-1.5">
             <Globe size={13} className="text-brand-primaryContainer" />
-            Pilih Bahasa (Google Translate)
+            Pilih Bahasa
           </span>
           {activeLang !== "id" && (
             <button
@@ -345,7 +345,7 @@ export default function LanguageSwitcher({ variant = "header" }) {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={`Pilih bahasa situs (saat ini: ${currentInfo.nativeName})`}
-        title="Terjemahkan halaman (Google Translate)"
+        title="Pilih bahasa & terjemahkan halaman"
         className={
           isFooter
             ? "inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/85 transition hover:border-brand-primaryContainer hover:bg-brand-primary hover:text-white"
@@ -449,10 +449,6 @@ export default function LanguageSwitcher({ variant = "header" }) {
                 );
               })
             )}
-          </div>
-
-          <div className="border-t border-brand-outlineVariant/35 bg-brand-surfaceLow/60 px-3 py-2 text-[10px] text-brand-secondary">
-            Didukung oleh <strong>Google Translate</strong>
           </div>
         </div>
       )}
