@@ -27,6 +27,7 @@ import {
   ArrowRightLeft,
   Shield,
   Megaphone,
+  BookOpenCheck,
 } from "lucide-react";
 import LogoutButton from "./LogoutButton";
 import ThemeToggle from "../ThemeToggle";
@@ -36,6 +37,7 @@ const SIDEBAR_STORAGE_KEY = "kemutnews_admin_sidebar_collapsed";
 const NAV = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Artikel", href: "/admin/artikel", icon: Newspaper },
+  { label: "KEMUT PRESS", href: "/admin/kemut-press", icon: BookOpenCheck },
   { label: "Alur Editorial", href: "/admin/editorial", icon: GitPullRequest },
   { label: "Template Artikel", href: "/admin/template", icon: LayoutTemplate },
   { label: "Klaster Topik", href: "/admin/topik", icon: Layers },

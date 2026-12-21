@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, BookOpenCheck } from "lucide-react";
 import { getAdminArticles } from "@/lib/admin/data";
 import { formatDate } from "@/lib/format";
 import DeleteArticleButton from "@/components/admin/DeleteArticleButton";
@@ -94,6 +94,13 @@ export default async function AdminArticlesPage() {
                   </td>
                   <td className="whitespace-nowrap px-5 py-3">
                     <div className="flex items-center justify-end gap-3 sm:gap-4">
+                      <Link
+                        href={`/admin/kemut-press/create?mode=single&articleId=${a.id}`}
+                        title="Terbitkan ke KEMUT PRESS"
+                        className="flex items-center gap-1 text-xs font-semibold text-brand-primary transition hover:underline"
+                      >
+                        <BookOpenCheck size={13} /> Press
+                      </Link>
                       <Link
                         href={`/admin/artikel/${a.id}`}
                         className="flex items-center gap-1.5 text-xs font-semibold text-ink transition hover:text-gold-deep"
