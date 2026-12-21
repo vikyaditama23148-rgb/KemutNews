@@ -3,6 +3,7 @@ import { Instagram, ShieldCheck } from "lucide-react";
 import { EDITOR_IN_CHIEF, SOCIAL_LINKS } from "@/lib/siteConfig";
 import VerifiedName from "@/components/VerifiedBadge";
 import NotificationOptIn from "./NotificationOptIn";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 const QUICK_BAR_LINKS = [
   { label: "Tentang", href: "/tentang" },
@@ -95,6 +96,7 @@ export default function Footer() {
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <NotificationOptIn />
+              <LanguageSwitcher variant="footer" />
               {instagramUrl && (
                 <a
                   href={instagramUrl}

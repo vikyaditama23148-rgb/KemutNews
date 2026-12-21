@@ -8,6 +8,7 @@ import Navigation from "./Navigation";
 import MobileNav from "./MobileNav";
 import SearchOverlay from "./SearchOverlay";
 import ThemeToggle from "./ThemeToggle";
+import LanguageSwitcher, { GoogleTranslateEngine } from "./LanguageSwitcher";
 
 export default function Header({ categories }) {
   const [scrolled, setScrolled] = useState(false);
@@ -47,7 +48,7 @@ export default function Header({ categories }) {
             </kbd>
           </div>
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-2.5 lg:ml-0">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2.5 lg:ml-0">
             <button
               onClick={() => setSearchOpen(true)}
               aria-label="Buka pencarian"
@@ -55,6 +56,8 @@ export default function Header({ categories }) {
             >
               <Search size={17} strokeWidth={1.85} />
             </button>
+
+            <LanguageSwitcher variant="header" />
 
             <ThemeToggle />
 
@@ -80,6 +83,7 @@ export default function Header({ categories }) {
 
       <MobileNav open={menuOpen} onClose={() => setMenuOpen(false)} categories={categories} />
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <GoogleTranslateEngine />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Instagram, ShieldCheck } from "lucide-react";
 import { SOCIAL_LINKS } from "@/lib/siteConfig";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 function todayLabel() {
   const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
@@ -46,8 +47,10 @@ export default function TopBar() {
             </Link>
           </nav>
 
-          {instagramUrl && (
-            <div className="flex items-center gap-2 border-l border-brand-outlineVariant/60 pl-3">
+          <div className="flex items-center gap-2.5 border-l border-brand-outlineVariant/60 pl-3">
+            <LanguageSwitcher variant="topbar" />
+
+            {instagramUrl && (
               <a
                 href={instagramUrl}
                 target="_blank"
@@ -58,8 +61,8 @@ export default function TopBar() {
                 <Instagram size={12} strokeWidth={1.9} />
                 <span>@kemut_official23</span>
               </a>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>
