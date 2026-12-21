@@ -349,14 +349,14 @@ export default function LanguageSwitcher({ variant = "header" }) {
         className={
           isFooter
             ? "inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/85 transition hover:border-brand-primaryContainer hover:bg-brand-primary hover:text-white"
-            : `flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold transition sm:px-3 ${
+            : `flex h-8 items-center gap-1 rounded-full border px-2 text-[10px] font-bold transition sm:h-9 sm:gap-1.5 sm:px-3 sm:text-[11px] ${
                 activeLang !== "id"
                   ? "border-brand-primary bg-brand-primary/10 text-brand-primary"
                   : "border-brand-outlineVariant/60 bg-brand-surfaceLowest text-brand-ink hover:border-brand-primary hover:text-brand-primary"
               }`
         }
       >
-        <Globe size={15} strokeWidth={1.9} className={activeLang !== "id" && !isFooter ? "text-brand-primary" : ""} />
+        <Globe size={14} strokeWidth={1.9} className={activeLang !== "id" && !isFooter ? "text-brand-primary" : ""} />
         <span className="uppercase tracking-wider">{currentInfo.short}</span>
         {!isFooter && (
           <span className="hidden text-[11px] font-semibold normal-case text-brand-secondary xl:inline">

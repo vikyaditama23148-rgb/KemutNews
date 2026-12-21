@@ -59,11 +59,14 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
   @apply bg-brand-surface text-brand-ink font-broadsheet antialiased transition-colors duration-200;
   overflow-x: clip;
+  max-width: 100%;
 }
 
 ::selection {

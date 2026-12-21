@@ -29,10 +29,12 @@ export default function Header({ categories }) {
           scrolled ? "shadow-[0_6px_24px_rgba(20,27,43,0.08)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.45)]" : ""
         }`}
       >
-        <div className="mx-auto flex h-20 max-w-7xl items-center gap-4 px-4 sm:px-6 md:h-24 lg:gap-6 lg:px-8">
-          <Logo />
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:h-20 sm:gap-4 sm:px-6 md:h-24 lg:gap-6 lg:px-8">
+          <div className="min-w-0 shrink">
+            <Logo />
+          </div>
 
-          <div className="hidden flex-1 items-center gap-2.5 rounded-full border border-brand-outlineVariant/45 bg-brand-surfaceLow/80 px-4 py-2 transition focus-within:border-brand-primary/50 focus-within:bg-brand-surfaceLowest lg:flex">
+          <div className="hidden min-w-0 flex-1 items-center gap-2.5 rounded-full border border-brand-outlineVariant/45 bg-brand-surfaceLow/80 px-4 py-2 transition focus-within:border-brand-primary/50 focus-within:bg-brand-surfaceLowest lg:flex">
             <Search size={17} className="shrink-0 text-brand-inkVariant" strokeWidth={1.85} />
             <input
               type="text"
@@ -48,13 +50,13 @@ export default function Header({ categories }) {
             </kbd>
           </div>
 
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2.5 lg:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5 lg:ml-0">
             <button
               onClick={() => setSearchOpen(true)}
               aria-label="Buka pencarian"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-outlineVariant/60 text-brand-ink transition hover:border-brand-primary hover:text-brand-primary lg:hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-brand-outlineVariant/60 text-brand-ink transition hover:border-brand-primary hover:text-brand-primary sm:h-9 sm:w-9 lg:hidden"
             >
-              <Search size={17} strokeWidth={1.85} />
+              <Search size={16} strokeWidth={1.85} />
             </button>
 
             <LanguageSwitcher variant="header" />
@@ -71,9 +73,9 @@ export default function Header({ categories }) {
             <button
               onClick={() => setMenuOpen(true)}
               aria-label="Buka menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-outlineVariant/60 text-brand-ink transition hover:border-brand-primary hover:text-brand-primary lg:hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-brand-outlineVariant/60 text-brand-ink transition hover:border-brand-primary hover:text-brand-primary sm:h-9 sm:w-9 lg:hidden"
             >
-              <Menu size={18} strokeWidth={1.85} />
+              <Menu size={17} strokeWidth={1.85} />
             </button>
           </div>
         </div>
