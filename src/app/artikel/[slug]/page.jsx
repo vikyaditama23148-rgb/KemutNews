@@ -24,7 +24,8 @@ import {
 import { formatDate, formatDateLong, formatReadingTime } from "@/lib/format";
 import { extractArticleHeadings } from "@/lib/headings";
 import { extractArticleHeadingsFromBlocks } from "@/lib/editorial/articleCodec";
-import { sanitizeUrl, extractBlockText } from "@/lib/editorial/blockSchema";
+import { sanitizeUrl } from "@/lib/editorial/blockSchema";
+import { buildNewsreaderScript } from "@/lib/audio/newsreaderScript";
 import { getDivisionMeta, getArticleTypeMeta } from "@/lib/editorial/ecosystemConfig";
 import { slugifyText } from "@/lib/editorial/ecosystemConfig";
 import ShareBar from "@/components/ShareBar";
@@ -231,18 +232,17 @@ export default async function ArticlePage({ params }) {
     ? article.blocks.find((b) => b?.type === "audio_embed" && b?.settings?.visible !== false && sanitizeUrl(b?.data?.url))
     : null;
   const resolvedAudioUrl = sanitizeUrl(article.audio_url) || sanitizeUrl(audioEmbedBlock?.data?.url) || "";
-  const spokenBodyText = hasStructuredBlocks
-    ? article.blocks
-        .filter((b) => b?.settings?.visible !== false)
-        .map((b) => extractBlockText(b))
-        .filter(Boolean)
-        .join(" ")
-    : String(article.content || "")
-        .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/[#>*_`~|-]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+  const spokenSegments = resolvedAudioUrl
+    ? []
+    : buildNewsreaderScript({
+        title: article.title,
+        subheadline: article.subheadline,
+        categoryName: article.category?.name || "",
+        authorName,
+        blocks: hasStructuredBlocks ? article.blocks : [],
+        content: hasStructuredBlocks ? "" : article.content,
+        language: article.language,
+      });
   const extractedHeadings = hasStructuredBlocks
     ? extractArticleHeadingsFromBlocks(article.blocks)
     : extractArticleHeadings(article.content);
@@ -508,7 +508,7 @@ export default async function ArticlePage({ params }) {
               <ArticleAudioPlayer
                 audioUrl={resolvedAudioUrl}
                 title={article.title}
-                spokenText={spokenBodyText}
+                spokenSegments={spokenSegments}
                 readingTimeMinutes={article.reading_time_minutes}
                 language={article.language}
               />
