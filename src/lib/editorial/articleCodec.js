@@ -252,6 +252,7 @@ export function hydrateArticleEditorialData(row) {
           : [],
     translation_slug: row.translation_slug ?? envelope?.translation_slug ?? "",
     translation_lang: row.translation_lang ?? envelope?.translation_lang ?? "",
+    audio_url: row.audio_url ?? envelope?.audio_url ?? "",
     blocks,
     cleanContent,
   };

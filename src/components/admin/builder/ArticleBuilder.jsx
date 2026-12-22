@@ -134,6 +134,9 @@ export default function ArticleBuilder({
 
   // Media state
   const [coverUrl, setCoverUrl] = useState(initialData?.cover_image_url || "");
+  const [audioUrl, setAudioUrl] = useState(initialData?.audio_url || "");
+  const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [audioError, setAudioError] = useState("");
   const [imageCaption, setImageCaption] = useState(initialData?.image_caption || "");
   const [imageCredit, setImageCredit] = useState(initialData?.image_credit || "");
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -610,6 +613,29 @@ export default function ArticleBuilder({
     }
   }
 
+  async function uploadAudioFile(file) {
+    if (!file) return;
+    setUploadingAudio(true);
+    setAudioError("");
+    try {
+      const supabase = createClient();
+      const clean = file.name.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "") || "audio.mp3";
+      const path = `audio/${Date.now()}-${clean}`;
+      const { error } = await supabase.storage.from("kemutnews-media").upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type || "audio/mpeg",
+      });
+      if (error) throw error;
+      const { data } = supabase.storage.from("kemutnews-media").getPublicUrl(path);
+      setAudioUrl(data.publicUrl);
+    } catch (err) {
+      setAudioError(err?.message || "Gagal mengunggah berkas audio.");
+    } finally {
+      setUploadingAudio(false);
+    }
+  }
+
   function handleRestoreDraft() {
     if (!recoverableDraft) return;
     setTitle(recoverableDraft.title || "");
@@ -751,6 +777,7 @@ export default function ArticleBuilder({
       entity_slugs: entitySlugsList,
       translation_lang: translationLang.trim(),
       translation_slug: translationSlug.trim(),
+      audio_url: audioUrl.trim(),
       author_role: resolvedAuthorRole,
       author_type: resolvedAuthorType,
       author_affiliation: resolvedAuthorType === "external" ? authorAffiliation : "",
@@ -781,6 +808,7 @@ export default function ArticleBuilder({
       entitySlugsList,
       translationLang,
       translationSlug,
+      audioUrl,
       resolvedAuthorRole,
       resolvedAuthorType,
       authorAffiliation,
@@ -1689,6 +1717,48 @@ export default function ArticleBuilder({
                     className="rounded-lg border border-cream-line px-3 py-1.5 text-xs"
                   />
                 </div>
+              </div>
+
+              {/* Optional Audio Narration / Podcast Track */}
+              <div className="border-t border-cream-line pt-4">
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-stone">
+                  Audio Berita / Narasi Suara (Opsional)
+                </label>
+                <p className="mb-2.5 text-[11px] text-stone">
+                  Jika dikosongkan, halaman berita tetap menyediakan pemutar pembaca suara otomatis yang membacakan isi artikel. Anda juga dapat mengunggah rekaman MP3/WAV/OGG khusus di sini.
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label className="cursor-pointer rounded-xl border border-cream-line bg-brand-surfaceLowest px-3.5 py-2 text-xs font-semibold text-ink hover:border-gold">
+                    {uploadingAudio ? "Mengunggah Audio..." : "Upload File Audio (MP3/WAV)"}
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      className="hidden"
+                      disabled={uploadingAudio}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        uploadAudioFile(file);
+                      }}
+                    />
+                  </label>
+                  <input
+                    value={audioUrl}
+                    onChange={(e) => setAudioUrl(e.target.value)}
+                    placeholder="Atau tempel URL file audio (https://.../berita.mp3)"
+                    className="min-w-[220px] flex-1 rounded-lg border border-cream-line px-3 py-2 text-xs"
+                  />
+                  {audioUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setAudioUrl("")}
+                      className="text-xs font-semibold text-red-600 hover:underline dark:text-red-300"
+                    >
+                      Hapus Audio
+                    </button>
+                  )}
+                </div>
+                {audioError && <p className="mt-1.5 text-xs text-red-600">{audioError}</p>}
               </div>
 
               {/* Tags + Flags */}

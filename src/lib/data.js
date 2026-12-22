@@ -105,6 +105,7 @@ function normalizeDbArticle(row) {
     entity_slugs: hydrated.entity_slugs || [],
     translation_slug: hydrated.translation_slug || "",
     translation_lang: hydrated.translation_lang || "",
+    audio_url: hydrated.audio_url || "",
     sources: hydrated.sources || [],
     update_history: hydrated.update_history || [],
     scheduled_at: hydrated.scheduled_at || null,

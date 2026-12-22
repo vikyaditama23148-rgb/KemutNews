@@ -24,7 +24,7 @@ import {
 import { formatDate, formatDateLong, formatReadingTime } from "@/lib/format";
 import { extractArticleHeadings } from "@/lib/headings";
 import { extractArticleHeadingsFromBlocks } from "@/lib/editorial/articleCodec";
-import { sanitizeUrl } from "@/lib/editorial/blockSchema";
+import { sanitizeUrl, extractBlockText } from "@/lib/editorial/blockSchema";
 import { getDivisionMeta, getArticleTypeMeta } from "@/lib/editorial/ecosystemConfig";
 import { slugifyText } from "@/lib/editorial/ecosystemConfig";
 import ShareBar from "@/components/ShareBar";
@@ -38,6 +38,7 @@ import BlockRenderer from "@/components/editorial/BlockRenderer";
 import ArticleToc from "@/components/ArticleToc";
 import SidebarNewsletter from "@/components/SidebarNewsletter";
 import SponsoredBrandSlot from "@/components/SponsoredBrandSlot";
+import ArticleAudioPlayer from "@/components/ArticleAudioPlayer";
 import RevealOnScroll from "@/components/RevealOnScroll";
 import { pickAdForSlot } from "@/lib/adsConfig";
 import JsonLd from "@/components/JsonLd";
@@ -225,6 +226,23 @@ export default async function ArticlePage({ params }) {
   // Ekstrak heading untuk Daftar Isi (mendukung blok dinamis maupun Markdown lama)
   const hasStructuredBlocks =
     Array.isArray(article.blocks) && article.blocks.some((b) => b?.settings?.visible !== false);
+
+  const audioEmbedBlock = hasStructuredBlocks
+    ? article.blocks.find((b) => b?.type === "audio_embed" && b?.settings?.visible !== false && sanitizeUrl(b?.data?.url))
+    : null;
+  const resolvedAudioUrl = sanitizeUrl(article.audio_url) || sanitizeUrl(audioEmbedBlock?.data?.url) || "";
+  const spokenBodyText = hasStructuredBlocks
+    ? article.blocks
+        .filter((b) => b?.settings?.visible !== false)
+        .map((b) => extractBlockText(b))
+        .filter(Boolean)
+        .join(" ")
+    : String(article.content || "")
+        .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/[#>*_`~|-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
   const extractedHeadings = hasStructuredBlocks
     ? extractArticleHeadingsFromBlocks(article.blocks)
     : extractArticleHeadings(article.content);
@@ -485,6 +503,15 @@ export default async function ArticlePage({ params }) {
                   Diperbarui: {formatDateLong(article.updated_at)}
                 </p>
               )}
+
+              {/* Subtle Editorial Audio Player */}
+              <ArticleAudioPlayer
+                audioUrl={resolvedAudioUrl}
+                title={article.title}
+                spokenText={spokenBodyText}
+                readingTimeMinutes={article.reading_time_minutes}
+                language={article.language}
+              />
             </header>
 
             {/* Article Body: Structured Blocks or Legacy Markdown */}
