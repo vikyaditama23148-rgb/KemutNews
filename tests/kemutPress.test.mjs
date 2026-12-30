@@ -200,3 +200,102 @@ test("5. PDF 1.4 compiler emits valid binary PDFs for A4 and A3 dimensions", () 
   assert.ok(a3Text.includes("/Count 2"), "Multi-page A3 count");
   assert.ok(a3Text.includes("/MediaBox [0 0 858.9 1207.56]"), "Exact A3 + 3mm bleed dimensions");
 });
+
+import {
+  resolveFramedBoxMetrics,
+  getImageRenderStyles,
+} from "../src/lib/press/photoFraming.js";
+
+test("6. Manual photo adjustments apply to lead and inline images without mutating source CMS article", () => {
+  const sourceArticle = {
+    id: "art-manual-photo",
+    slug: "liputan-foto-manual",
+    title: "Festival Budaya Pesisir KEMUT",
+    excerpt: "Dokumentasi pentas seni warga.",
+    cover_image_url: "https://example.com/hero.jpg",
+    image_caption: "Caption Asli CMS",
+    image_credit: "Kredit Asli",
+    blocks: [
+      { id: "p1", type: "paragraph", data: { text: "Paragraf pembuka liputan." }, settings: { visible: true } },
+      {
+        id: "img2",
+        type: "single_image",
+        data: { url: "https://example.com/second.jpg", caption: "Foto Kedua CMS", credit: "Tim A" },
+        settings: { visible: true },
+      },
+      { id: "p2", type: "paragraph", data: { text: "Paragraf kedua penutup liputan." }, settings: { visible: true } },
+      { id: "p3", type: "paragraph", data: { text: "Paragraf ketiga lanjutan liputan." }, settings: { visible: true } },
+    ],
+    categories: { slug: "kegiatan", name: "Kegiatan" },
+    authors: { name: "Viky Aditama", role: "Pimpinan Redaksi" },
+    published_at: "2026-12-30T08:00:00Z",
+  };
+
+  const snapshotBefore = JSON.stringify(sourceArticle);
+
+  const comp = buildSingleArticleComposition({
+    rawArticle: sourceArticle,
+    config: {
+      paperSize: "A4",
+      orientation: "portrait",
+      photoAdjustments: {
+        lead: {
+          aspectPreset: "3:4",
+          fitMode: "contain-blur",
+          focalX: 40,
+          focalY: 20,
+          zoom: 1.35,
+          widthPercent: 60,
+          align: "center",
+          heightScale: 1.2,
+          caption: "Caption Khusus Koran",
+          credit: "Redaksi Cetak",
+        },
+        "inline:https://example.com/second.jpg": {
+          aspectPreset: "1:1",
+          fitMode: "contain-paper",
+          focalX: 50,
+          focalY: 15,
+          widthPercent: 80,
+          align: "right",
+        },
+      },
+    },
+  });
+
+  // CMS article object stays immutable
+  assert.equal(JSON.stringify(sourceArticle), snapshotBefore);
+
+  // Lead image carries manual adjustments
+  assert.equal(comp.leadStory.image.aspectPreset, "3:4");
+  assert.ok(Math.abs(comp.leadStory.image.aspectRatio - 0.75) < 0.01);
+  assert.equal(comp.leadStory.image.fitMode, "contain-blur");
+  assert.equal(comp.leadStory.image.focalX, 40);
+  assert.equal(comp.leadStory.image.focalY, 20);
+  assert.equal(comp.leadStory.image.zoom, 1.35);
+  assert.equal(comp.leadStory.image.widthPercent, 60);
+  assert.equal(comp.leadStory.image.align, "center");
+  assert.equal(comp.leadStory.image.caption, "Caption Khusus Koran");
+  assert.equal(comp.leadStory.image.credit, "Redaksi Cetak");
+
+  // Inline image inside bodyItems carries manual adjustments
+  const inlineBlock = comp.leadStory.bodyItems.find((b) => b.type === "inline_image");
+  assert.ok(inlineBlock, "Inline secondary image preserved");
+  assert.equal(inlineBlock.image.fitMode, "contain-paper");
+  assert.equal(inlineBlock.image.aspectRatio, 1);
+  assert.equal(inlineBlock.image.widthPercent, 80);
+  assert.equal(inlineBlock.image.align, "right");
+
+  // Framing geometry & CSS transform math consistency
+  const metrics = resolveFramedBoxMetrics(688, 300, comp.leadStory.image);
+  assert.equal(metrics.boxW, Math.round(688 * 0.6));
+  assert.ok(metrics.offsetX > 0, "Centered narrow box computes horizontal offset");
+  const styles = getImageRenderStyles(comp.leadStory.image);
+  assert.equal(styles.objectFit, "contain");
+  assert.equal(styles.objectPosition, "40% 20%");
+  assert.equal(styles.transform, "scale(1.35)");
+  assert.equal(styles.transformOrigin, "40% 20%");
+
+  const paged = paginateNewspaper(comp);
+  assert.ok(paged.totalPages >= 1);
+});

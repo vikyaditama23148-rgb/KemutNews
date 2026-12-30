@@ -8,6 +8,7 @@
 import { EDITORIAL_PALETTE, SOCIAL_EXPORT_PRESETS } from "./templateRegistry.js";
 import { wrapTextToLines } from "./paginationEngine.js";
 import { compileJpegPagesToPdf, pdfBytesToBlob } from "./pdfRenderer.js";
+import { resolveFramedBoxMetrics } from "./photoFraming.js";
 
 function resolveFontFamilies() {
   if (typeof window === "undefined") {
@@ -91,7 +92,7 @@ function formatEditorialDate(iso) {
   });
 }
 
-function drawCoverImage(ctx, img, x, y, w, h) {
+function drawCoverImage(ctx, img, x, y, w, h, frame = {}) {
   if (!img) {
     ctx.save();
     ctx.fillStyle = "#e8e3d9";
@@ -108,27 +109,48 @@ function drawCoverImage(ctx, img, x, y, w, h) {
 
   const iw = img.naturalWidth || img.width || 16;
   const ih = img.naturalHeight || img.height || 10;
-  const imgRatio = iw / ih;
-  const boxRatio = w / h;
-
-  let sx = 0;
-  let sy = 0;
-  let sw = iw;
-  let sh = ih;
-
-  if (imgRatio > boxRatio) {
-    sw = ih * boxRatio;
-    sx = (iw - sw) / 2;
-  } else {
-    sh = iw / boxRatio;
-    sy = (ih - sh) / 2;
-  }
+  const fitMode = frame.fitMode || "cover";
+  const focalX = Math.max(0, Math.min(100, Number(frame.focalX ?? 50))) / 100;
+  const focalY = Math.max(0, Math.min(100, Number(frame.focalY ?? 50))) / 100;
+  const zoom = Math.max(1, Math.min(2.5, Number(frame.zoom ?? 1)));
+  const isContain = fitMode === "contain-paper" || fitMode === "contain-blur";
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+
+  if (fitMode === "contain-blur") {
+    ctx.save();
+    const bgScale = Math.max(w / iw, h / ih) * 1.12;
+    const bgW = iw * bgScale;
+    const bgH = ih * bgScale;
+    if ("filter" in ctx) {
+      ctx.filter = "blur(18px) brightness(0.76)";
+    }
+    ctx.drawImage(img, x + (w - bgW) / 2, y + (h - bgH) / 2, bgW, bgH);
+    ctx.restore();
+  } else if (fitMode === "contain-paper") {
+    ctx.fillStyle = EDITORIAL_PALETTE.paperTint;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  const baseScale = isContain ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih);
+  const scale = baseScale * zoom;
+  const drawnW = iw * scale;
+  const drawnH = ih * scale;
+
+  const dx = x + (w - drawnW) * focalX;
+  const dy = y + (h - drawnH) * focalY;
+
+  ctx.drawImage(img, dx, dy, drawnW, drawnH);
+
+  if (fitMode === "contain-paper") {
+    ctx.strokeStyle = EDITORIAL_PALETTE.ruleLight;
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(x + 0.4, y + 0.4, w - 0.8, h - 0.8);
+  }
+
   ctx.restore();
 }
 
@@ -281,11 +303,16 @@ export async function renderNewspaperPageToCanvas(
   // 2. Story Header
   if (page.storyHeader) {
     const sh = page.storyHeader;
+    const isSideImage = sh.imagePosition === "side" && Boolean(sh.image?.url);
     ctx.fillStyle = EDITORIAL_PALETTE.accentCrimson;
     ctx.font = `800 9.5px ${fonts.sans}`;
     ctx.textBaseline = "top";
     ctx.fillText(String(sh.sectionLabel || sh.categoryName || "BERITA").toUpperCase(), m, cursorY);
     cursorY += 15;
+
+    const sideTextW = isSideImage ? Math.round((cw - 16) * 0.56) : cw;
+    const sideImgW = isSideImage ? cw - 16 - sideTextW : cw;
+    const headerStartY = cursorY;
 
     const hlSize = sh.headlineFontSize || 28;
     const hlHeight = drawWrappedText(
@@ -293,7 +320,7 @@ export async function renderNewspaperPageToCanvas(
       sh.headline,
       m,
       cursorY,
-      cw,
+      sideTextW,
       Math.round(hlSize * 1.14),
       `900 ${hlSize}px ${fonts.serif}`,
       EDITORIAL_PALETTE.ink,
@@ -308,7 +335,7 @@ export async function renderNewspaperPageToCanvas(
         sh.subheadline,
         m,
         cursorY,
-        cw,
+        sideTextW,
         Math.round(subSz * 1.38),
         `600 ${subSz}px ${fonts.sans}`,
         EDITORIAL_PALETTE.inkMuted,
@@ -328,36 +355,38 @@ export async function renderNewspaperPageToCanvas(
 
     ctx.fillStyle = EDITORIAL_PALETTE.inkSubtle;
     ctx.font = `700 9px ${fonts.sans}`;
-    ctx.fillText(byline, m, cursorY, cw);
+    ctx.fillText(byline, m, cursorY, sideTextW);
     cursorY += 16;
 
-    // Header Featured Image
+    // Header Featured Image (Side or Top)
     if (sh.image?.url) {
       const imgObj = await loadImageSafely(sh.image.url, imageCache);
-      const ratio = Math.max(1.25, Math.min(2.1, Number(sh.image.aspectRatio) || 16 / 9));
-      const maxImgH = Math.round(virtualH * 0.27);
-      const imgH = Math.min(maxImgH, Math.round(cw / ratio));
-      drawCoverImage(ctx, imgObj, m, cursorY, cw, imgH);
-      cursorY += imgH + 5;
+      const maxImgH = isSideImage ? 190 : Math.round(virtualH * 0.27);
+      const { boxW, boxH, offsetX } = resolveFramedBoxMetrics(sideImgW, maxImgH, sh.image);
+      const imgDrawX = (isSideImage ? m + sideTextW + 16 : m) + offsetX;
+      const imgDrawY = isSideImage ? headerStartY : cursorY;
+      drawCoverImage(ctx, imgObj, imgDrawX, imgDrawY, boxW, boxH, sh.image);
 
+      let imgBottomY = imgDrawY + boxH + 5;
       const capText = [sh.image.caption, sh.image.credit ? `Foto: ${sh.image.credit}` : ""]
         .filter(Boolean)
         .join(" — ");
       if (capText) {
+        const capX = isSideImage ? m + sideTextW + 16 : m;
         const capH = drawWrappedText(
           ctx,
           capText,
-          m,
-          cursorY,
-          cw,
+          capX,
+          imgBottomY,
+          sideImgW,
           12,
           `500 9px ${fonts.sans}`,
           EDITORIAL_PALETTE.inkSubtle,
           { sizePx: 9, serif: false, maxLines: 2 }
         );
-        cursorY += capH + 4;
+        imgBottomY += capH + 4;
       }
-      cursorY += 4;
+      cursorY = isSideImage ? Math.max(cursorY, imgBottomY + 4) : imgBottomY + 4;
     }
 
     ctx.fillStyle = EDITORIAL_PALETTE.ruleLight;
@@ -483,10 +512,9 @@ export async function renderNewspaperPageToCanvas(
         colY += boxH + 10;
       } else if (block.type === "inline_image" && block.image?.url) {
         const imgObj = await loadImageSafely(block.image.url, imageCache);
-        const aspect = Math.max(0.7, Math.min(2.1, Number(block.image.aspectRatio) || 1.55));
-        const imgH = Math.min(180, Math.round(page.colWidth / aspect));
-        drawCoverImage(ctx, imgObj, colX, colY, page.colWidth, imgH);
-        colY += imgH + 4;
+        const { boxW, boxH, offsetX } = resolveFramedBoxMetrics(page.colWidth, 195, block.image);
+        drawCoverImage(ctx, imgObj, colX + offsetX, colY, boxW, boxH, block.image);
+        colY += boxH + 4;
         const cap = [block.image.caption, block.image.credit ? `Foto: ${block.image.credit}` : ""]
           .filter(Boolean)
           .join(" · ");
@@ -505,6 +533,46 @@ export async function renderNewspaperPageToCanvas(
           colY += capH + 4;
         }
         colY += 6;
+      } else if (block.type === "photo_grid" && Array.isArray(block.images) && block.images.length > 0) {
+        const gridGap = 8;
+        const cellW = Math.max(50, Math.floor((page.colWidth - gridGap) / 2));
+        const gridImgs = block.images.slice(0, 4);
+        for (let i = 0; i < gridImgs.length; i += 2) {
+          const rowImgs = gridImgs.slice(i, i + 2);
+          let maxRowH = 0;
+          for (let j = 0; j < rowImgs.length; j++) {
+            const gImg = rowImgs[j];
+            const imgObj = await loadImageSafely(gImg.url, imageCache);
+            const cellX = colX + j * (cellW + gridGap);
+            const gridFrame = {
+              ...gImg,
+              aspectRatio: gImg.aspectPreset && gImg.aspectPreset !== "auto" ? gImg.aspectRatio : 4 / 3,
+            };
+            const { boxW, boxH, offsetX } = resolveFramedBoxMetrics(
+              cellW,
+              Math.round(cellW * 1.1),
+              gridFrame
+            );
+            drawCoverImage(ctx, imgObj, cellX + offsetX, colY, boxW, boxH, gridFrame);
+            let itemH = boxH + 3;
+            if (gImg.caption) {
+              const capH = drawWrappedText(
+                ctx,
+                gImg.caption,
+                cellX,
+                colY + itemH,
+                cellW,
+                10.5,
+                `500 8px ${fonts.sans}`,
+                EDITORIAL_PALETTE.inkSubtle,
+                { sizePx: 8, serif: false, maxLines: 2 }
+              );
+              itemH += capH;
+            }
+            if (itemH > maxRowH) maxRowH = itemH;
+          }
+          colY += maxRowH + 8;
+        }
       }
     }
   }
@@ -721,7 +789,7 @@ export async function exportSocialGraphicBlob({ composition, presetId = "ig_feed
       leftW - pad
     );
 
-    drawCoverImage(ctx, heroImg, leftW, 10, W - leftW, H - 10);
+    drawCoverImage(ctx, heroImg, leftW, 10, W - leftW, H - 10, lead?.image || {});
   } else {
     // Portrait / Square (IG Feed 1080x1350, IG Square 1080x1080, IG Story 1080x1920)
     const pad = isStory ? 64 : 54;
@@ -751,7 +819,7 @@ export async function exportSocialGraphicBlob({ composition, presetId = "ig_feed
 
     // Framed Cover Photo
     const imgY = topBandH;
-    drawCoverImage(ctx, heroImg, pad, imgY, W - pad * 2, imgH);
+    drawCoverImage(ctx, heroImg, pad, imgY, W - pad * 2, imgH, lead?.image || {});
 
     // Bottom Paper Card
     const cardY = imgY + imgH - 28;

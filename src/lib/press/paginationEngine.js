@@ -3,6 +3,8 @@
 // splits flowing newspaper text cleanly across columns and pages, prevents
 // orphaned headings and detached captions, and guarantees zero blank pages.
 
+import { resolveFramedBoxMetrics } from "./photoFraming.js";
+
 const MM_TO_PX = 96 / 25.4;
 
 export function mmToPx(mm) {
@@ -82,13 +84,12 @@ function estimateBlockHeight(block, colWidthPx, fontScale = 1) {
       return 34 + lines.length * Math.round(fs * 1.42) + 12;
     }
     case "inline_image": {
-      const aspect = Math.max(0.65, Math.min(2.2, Number(block.image?.aspectRatio) || 1.6));
-      const imgH = Math.round(colWidthPx / aspect);
+      const { boxH } = resolveFramedBoxMetrics(colWidthPx, 195, block.image);
       const capLines = block.image?.caption
         ? wrapTextToLines(block.image.caption, colWidthPx, 9.5 * fontScale, { serif: false }).length
         : 0;
       const capH = capLines * 13 + (block.image?.credit ? 13 : 0);
-      return imgH + capH + 16;
+      return boxH + capH + 16;
     }
     case "photo_grid": {
       const count = (block.images || []).length;
@@ -152,13 +153,15 @@ function estimateStoryHeaderHeight(story, contentWidthPx, options = {}) {
 
   if (story.image?.url && options.imagePosition !== "lead-column") {
     if (hasSideImage) {
-      height = Math.max(height, Math.round(contentWidthPx * 0.42 * 0.72) + 28);
+      const sideCapH = Math.round(190 * (Number(story.image.heightScale) || 1));
+      const sideSideW = Math.round(contentWidthPx * 0.42);
+      const { boxH } = resolveFramedBoxMetrics(sideSideW, sideCapH, story.image);
+      height = Math.max(height, boxH + 28);
     } else {
       const maxImgH = isLead ? options.maxLeadImageHeightPx : 170;
-      const ratio = Math.max(1.2, Math.min(2.1, Number(story.image.aspectRatio) || 16 / 9));
-      const computedH = Math.min(maxImgH, Math.round(contentWidthPx / ratio));
+      const { boxH } = resolveFramedBoxMetrics(contentWidthPx, maxImgH, story.image);
       const capH = story.image.caption || story.image.credit ? 22 : 0;
-      height += computedH + capH + 14;
+      height += boxH + capH + 14;
     }
   }
 

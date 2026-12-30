@@ -53,6 +53,7 @@ import {
   recordPressExportAction,
 } from "@/lib/press/pressActions";
 import NewspaperPageView from "./NewspaperPageView";
+import PressPhotoControls from "./PressPhotoControls";
 
 function triggerBrowserDownload(blob, fileName) {
   const url = URL.createObjectURL(blob);
@@ -104,6 +105,8 @@ export default function NewspaperEditorClient({
   const [showBleedMarks, setShowBleedMarks] = useState(Boolean(initialCfg.showBleedMarks));
   const [imagePosition, setImagePosition] = useState(initialCfg.imagePosition || "top");
   const [selectedImageUrl, setSelectedImageUrl] = useState(initialCfg.selectedImageUrl);
+  const [photoAdjustments, setPhotoAdjustments] = useState(initialCfg.photoAdjustments || {});
+  const [activePhotoSlotKey, setActivePhotoSlotKey] = useState("lead");
   const [customHeadline, setCustomHeadline] = useState(initialCfg.customHeadline || "");
   const [customSubheadline, setCustomSubheadline] = useState(
     initialCfg.customSubheadline !== undefined ? initialCfg.customSubheadline : ""
@@ -154,6 +157,7 @@ export default function NewspaperEditorClient({
       showBleedMarks,
       imagePosition,
       selectedImageUrl,
+      photoAdjustments,
       customHeadline: customHeadline.trim() || undefined,
       customSubheadline: customSubheadline.trim() ? customSubheadline.trim() : undefined,
       editionNumber,
@@ -177,6 +181,7 @@ export default function NewspaperEditorClient({
       showBleedMarks,
       imagePosition,
       selectedImageUrl,
+      photoAdjustments,
       customHeadline,
       customSubheadline,
       editionNumber,
@@ -278,6 +283,63 @@ export default function NewspaperEditorClient({
     return out;
   }, [entries]);
 
+  const photoTargets = useMemo(() => {
+    const targets = [
+      {
+        slotKey: "lead",
+        label: "Foto Utama",
+        image: composition?.leadStory?.image || null,
+      },
+    ];
+    const seenKeys = new Set(["lead"]);
+
+    const collectBodyPhotos = (bodyItems = [], prefix = "Foto Kolom") => {
+      let colPhotoIdx = 1;
+      for (const b of bodyItems) {
+        if (b?.type === "inline_image" && b.image?.url) {
+          const key = b.image.slotKey || `inline:${b.image.url}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            targets.push({ slotKey: key, label: `${prefix} ${colPhotoIdx}`, image: b.image });
+            colPhotoIdx += 1;
+          }
+        } else if (b?.type === "photo_grid" && Array.isArray(b.images)) {
+          for (const gImg of b.images) {
+            if (gImg?.url) {
+              const key = gImg.slotKey || `inline:${gImg.url}`;
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                targets.push({ slotKey: key, label: `${prefix} ${colPhotoIdx}`, image: gImg });
+                colPhotoIdx += 1;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    collectBodyPhotos(composition?.leadStory?.bodyItems, "Foto Kolom");
+
+    if (Array.isArray(composition?.internalStories)) {
+      composition.internalStories.forEach((story, sIdx) => {
+        if (story?.image?.url) {
+          const key = story.image.slotKey || `story:${story.articleId}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            targets.push({
+              slotKey: key,
+              label: `Foto Rubrik ${sIdx + 1}`,
+              image: story.image,
+            });
+          }
+        }
+        collectBodyPhotos(story?.bodyItems, `Foto Hal. ${sIdx + 2}`);
+      });
+    }
+
+    return targets;
+  }, [composition]);
+
   function handleResetAutomatic() {
     setArchetype("auto");
     setTemplateKey(publication.mode === "edition" ? "broadsheet_front" : "modern_editorial");
@@ -291,6 +353,8 @@ export default function NewspaperEditorClient({
     setShowBleedMarks(false);
     setImagePosition("top");
     setSelectedImageUrl(undefined);
+    setPhotoAdjustments({});
+    setActivePhotoSlotKey("lead");
     setCustomHeadline("");
     setCustomSubheadline("");
     setCurrentPageIdx(0);
@@ -765,6 +829,11 @@ export default function NewspaperEditorClient({
                 page={currentPage}
                 zoom={zoom}
                 showBleedMarks={showBleedMarks}
+                activePhotoSlotKey={activePhotoSlotKey}
+                onSelectPhoto={(slotKey) => {
+                  setActivePhotoSlotKey(slotKey || "lead");
+                  setActiveTab("media");
+                }}
               />
             ) : (
               <div className="py-20 text-center text-sm text-stone">
@@ -780,7 +849,7 @@ export default function NewspaperEditorClient({
           <div className="grid grid-cols-4 border-b border-cream-line p-1.5">
             {[
               { id: "layout", label: "Tata Letak", icon: Layers },
-              { id: "media", label: "Headline", icon: Type },
+              { id: "media", label: "Foto & Judul", icon: Type },
               { id: "edition", label: "Artikel", icon: BookCopy },
               { id: "export", label: "Ekspor", icon: Download },
             ].map((tab) => {
@@ -1028,7 +1097,7 @@ export default function NewspaperEditorClient({
                     value={customHeadline}
                     onChange={(e) => setCustomHeadline(e.target.value)}
                     placeholder={composition?.leadStory?.headline || "Judul asli artikel"}
-                    className="w-full rounded-xl border border-cream-line px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-cream-line bg-brand-surfaceLowest px-3 py-2 text-xs text-ink"
                   />
                 </div>
 
@@ -1041,62 +1110,25 @@ export default function NewspaperEditorClient({
                     value={customSubheadline}
                     onChange={(e) => setCustomSubheadline(e.target.value)}
                     placeholder="Kosongkan untuk memakai subjudul/ringkasan asli artikel..."
-                    className="w-full rounded-xl border border-cream-line px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-cream-line bg-brand-surfaceLowest px-3 py-2 text-xs text-ink"
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase text-stone">
-                    Posisi Foto Utama
-                  </label>
-                  <select
-                    value={imagePosition}
-                    onChange={(e) => setImagePosition(e.target.value)}
-                    className="w-full rounded-xl border border-cream-line px-3 py-2 text-xs"
-                  >
-                    <option value="top">Penuh di Atas Kolom (Editorial Standar)</option>
-                    <option value="side">Samping Kanan Headline (Majalah/Feature)</option>
-                    <option value="lead-column">Di Dalam Kolom Pertama</option>
-                  </select>
-                </div>
-
-                {availableImages.length > 0 && (
-                  <div>
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase text-stone">
-                      Pilih Foto Utama ({availableImages.length} tersedia)
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {availableImages.map((url) => {
-                        const active =
-                          (selectedImageUrl || availableImages[0]) === url;
-                        return (
-                          <button
-                            key={url}
-                            type="button"
-                            onClick={() => setSelectedImageUrl(url)}
-                            className={`overflow-hidden rounded-lg border-2 ${
-                              active ? "border-brand-primary" : "border-transparent"
-                            }`}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={url} alt="Opsi foto" className="h-14 w-full object-cover" />
-                          </button>
-                        );
-                      })}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedImageUrl("")}
-                        className={`flex h-14 items-center justify-center rounded-lg border text-[10px] font-bold ${
-                          selectedImageUrl === ""
-                            ? "border-brand-primary bg-brand-primary/10 text-brand-primary"
-                            : "border-cream-line text-stone"
-                        }`}
-                      >
-                        Tanpa Foto
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <PressPhotoControls
+                  publicationId={publication.id}
+                  headlineTitle={composition?.leadStory?.headline || publication.title}
+                  isPublished={isPublished}
+                  imagePosition={imagePosition}
+                  onChangeImagePosition={setImagePosition}
+                  selectedImageUrl={selectedImageUrl}
+                  onChangeSelectedImageUrl={setSelectedImageUrl}
+                  availableImages={availableImages}
+                  photoTargets={photoTargets}
+                  activeSlotKey={activePhotoSlotKey}
+                  onChangeActiveSlotKey={setActivePhotoSlotKey}
+                  photoAdjustments={photoAdjustments}
+                  onChangePhotoAdjustments={setPhotoAdjustments}
+                />
 
                 <div className="space-y-2.5 border-t border-cream-line pt-3">
                   <div className="font-bold uppercase tracking-wider text-brand-primary">

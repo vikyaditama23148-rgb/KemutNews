@@ -5,6 +5,7 @@
 import { adaptArticleForPress } from "./articleAdapter.js";
 import { analyzeArticleContent } from "./contentAnalyzer.js";
 import { DEFAULT_PRESS_SETTINGS, getPaperDimensions, getTemplateByKey } from "./templateRegistry.js";
+import { applyPhotoAdjustment } from "./photoFraming.js";
 
 function getAdaptiveHeadlinePx(basePx, charLength, multiplier = 1) {
   let factor = 1;
@@ -26,6 +27,7 @@ function buildSingleStoryBodyItems(adapted, effectiveArchetype, options) {
     ? (adapted.images || []).filter((img) => img.url !== options.primaryImageUrl)
     : [];
 
+  const photoAdjustments = options.photoAdjustments || {};
   let quoteIdx = 0;
   let imgIdx = 0;
   let calloutIdx = 0;
@@ -33,7 +35,11 @@ function buildSingleStoryBodyItems(adapted, effectiveArchetype, options) {
   if (effectiveArchetype === "photo_editorial" && secondaryImages.length > 0) {
     items.push({
       type: "photo_grid",
-      images: secondaryImages.slice(0, 4),
+      images: secondaryImages.slice(0, 4).map((img, gIdx) => {
+        const slotKey = `inline:${img.url}`;
+        const adjusted = applyPhotoAdjustment(img, photoAdjustments, [slotKey, `grid:${gIdx}`]);
+        return { ...adjusted, slotKey };
+      }),
     });
     imgIdx = Math.min(4, secondaryImages.length);
   }
@@ -66,9 +72,14 @@ function buildSingleStoryBodyItems(adapted, effectiveArchetype, options) {
 
     // Interleave secondary photographs with their paired captions
     if (imgIdx < secondaryImages.length && i > 0 && (i + 2) % 4 === 0) {
+      const rawSec = secondaryImages[imgIdx];
+      const slotKey = `inline:${rawSec.url}`;
       items.push({
         type: "inline_image",
-        image: secondaryImages[imgIdx],
+        image: {
+          ...applyPhotoAdjustment(rawSec, photoAdjustments, [slotKey]),
+          slotKey,
+        },
       });
       imgIdx += 1;
     }
@@ -103,9 +114,14 @@ function buildSingleStoryBodyItems(adapted, effectiveArchetype, options) {
   }
 
   while (imgIdx < secondaryImages.length && effectiveArchetype !== "compact_news") {
+    const rawSec = secondaryImages[imgIdx];
+    const slotKey = `inline:${rawSec.url}`;
     items.push({
       type: "inline_image",
-      image: secondaryImages[imgIdx],
+      image: {
+        ...applyPhotoAdjustment(rawSec, photoAdjustments, [slotKey]),
+        slotKey,
+      },
     });
     imgIdx += 1;
   }
@@ -157,7 +173,7 @@ export function buildSingleArticleComposition({
   const selectedImageUrl = config.selectedImageUrl !== undefined
     ? config.selectedImageUrl
     : (adapted.coverImage?.url || "");
-  const primaryImage = selectedImageUrl
+  const basePrimaryImage = selectedImageUrl
     ? (adapted.images || []).find((i) => i.url === selectedImageUrl) || {
         url: selectedImageUrl,
         caption: adapted.coverImage?.caption || "",
@@ -165,6 +181,11 @@ export function buildSingleArticleComposition({
         aspectRatio: 16 / 9,
       }
     : null;
+  const photoAdjustments = config.photoAdjustments || {};
+  const primaryImage = applyPhotoAdjustment(basePrimaryImage, photoAdjustments, ["lead"]);
+  if (primaryImage) {
+    primaryImage.slotKey = "lead";
+  }
 
   const headlineMultiplier = Number(config.headlineScale) || template.config?.headlineScale || 1;
   const fontScale = Number(config.fontScale) || template.config?.fontScale || 1;
@@ -179,6 +200,7 @@ export function buildSingleArticleComposition({
 
   const bodyItems = buildSingleStoryBodyItems(adapted, requestedArchetype, {
     primaryImageUrl: primaryImage?.url || "",
+    photoAdjustments,
     showDropCap: config.showDropCap ?? template.config?.showDropCap ?? true,
     showPullQuotes: config.showPullQuotes ?? template.config?.showPullQuotes ?? true,
     showSecondaryImages: config.showSecondaryImages ?? template.config?.showSecondaryImages ?? true,
@@ -288,7 +310,8 @@ export function buildEditionComposition({
     headlineMultiplier
   );
 
-  const leadImage =
+  const photoAdjustments = config.photoAdjustments || {};
+  const rawLeadImage =
     config.selectedImageUrl !== undefined
       ? config.selectedImageUrl
         ? (headlineEntry.adapted.images || []).find((i) => i.url === config.selectedImageUrl) || {
@@ -299,9 +322,14 @@ export function buildEditionComposition({
           }
         : null
       : headlineEntry.adapted.coverImage;
+  const leadImage = applyPhotoAdjustment(rawLeadImage, photoAdjustments, ["lead"]);
+  if (leadImage) {
+    leadImage.slotKey = "lead";
+  }
 
   const leadBodyItems = buildSingleStoryBodyItems(headlineEntry.adapted, "hero_front_page", {
     primaryImageUrl: leadImage?.url || "",
+    photoAdjustments,
     showDropCap: config.showDropCap ?? template.config?.showDropCap ?? true,
     showPullQuotes: config.showPullQuotes ?? template.config?.showPullQuotes ?? true,
     showSecondaryImages: false, // keep front page balanced; extra photos appear in full coverage
@@ -317,7 +345,13 @@ export function buildEditionComposition({
       title.length,
       headlineMultiplier
     );
-    const storyImage = entry.adapted.coverImage;
+    const storySlotKey = `story:${entry.adapted.id}`;
+    const storyImage = applyPhotoAdjustment(entry.adapted.coverImage, photoAdjustments, [
+      storySlotKey,
+    ]);
+    if (storyImage) {
+      storyImage.slotKey = storySlotKey;
+    }
     return {
       articleId: entry.adapted.id,
       slug: entry.adapted.slug,
@@ -334,6 +368,7 @@ export function buildEditionComposition({
       analysis: entry.analysis,
       bodyItems: buildSingleStoryBodyItems(entry.adapted, entry.article_layout_override || "multi_column", {
         primaryImageUrl: storyImage?.url || "",
+        photoAdjustments,
         showDropCap: config.showDropCap ?? true,
         showPullQuotes: config.showPullQuotes ?? true,
         showSecondaryImages: config.showSecondaryImages ?? true,

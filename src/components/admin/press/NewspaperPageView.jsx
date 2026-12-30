@@ -1,6 +1,64 @@
 "use client";
 
 import { EDITORIAL_PALETTE } from "@/lib/press/templateRegistry";
+import { getImageRenderStyles, resolveFramedBoxMetrics } from "@/lib/press/photoFraming";
+
+function PressFramedPhoto({
+  image,
+  alt,
+  maxWidthPx,
+  maxCapHeightPx,
+  interactive = false,
+  selected = false,
+  onSelect,
+}) {
+  if (!image?.url) return null;
+  const { boxW, boxH, offsetX } = resolveFramedBoxMetrics(maxWidthPx, maxCapHeightPx, image);
+  const imgStyle = getImageRenderStyles(image);
+  const fitMode = image.fitMode || "cover";
+  const isContainPaper = fitMode === "contain-paper";
+  const isContainBlur = fitMode === "contain-blur";
+
+  const frameBox = (
+    <div
+      style={{
+        width: `${boxW}px`,
+        height: `${boxH}px`,
+        marginLeft: offsetX ? `${offsetX}px` : undefined,
+      }}
+      className={`relative overflow-hidden ${
+        isContainPaper ? "border border-[#d8d3c8] bg-[#f4f1ea]" : "bg-[#e8e3d9]"
+      } ${
+        interactive
+          ? selected
+            ? "cursor-pointer ring-2 ring-[#93000b] ring-offset-1"
+            : "cursor-pointer transition hover:ring-2 hover:ring-[#93000b]/60"
+          : ""
+      }`}
+      onClick={interactive ? () => onSelect?.(image) : undefined}
+      title={interactive ? "Klik untuk atur posisi, ukuran & fokus foto ini" : undefined}
+    >
+      {isContainBlur && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={image.url}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-80 blur-md brightness-75"
+        />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={image.url}
+        alt={alt || "Dokumentasi"}
+        className="relative z-10 h-full w-full"
+        style={imgStyle}
+      />
+    </div>
+  );
+
+  return frameBox;
+}
 
 function formatIdDate(iso) {
   if (!iso) return "";
@@ -14,7 +72,7 @@ function formatIdDate(iso) {
   });
 }
 
-function renderColumnBlock(block, idx, fontScale = 1) {
+function renderColumnBlock(block, idx, fontScale = 1, colWidth = 220, photoOpts = {}) {
   if (!block) return null;
 
   switch (block.type) {
@@ -109,22 +167,21 @@ function renderColumnBlock(block, idx, fontScale = 1) {
       if (!block.image?.url) return null;
       return (
         <figure key={idx} className="my-2.5 break-inside-avoid">
-          <div
-            className="w-full overflow-hidden bg-[#e8e3d9]"
-            style={{
-              aspectRatio: String(
-                Math.max(0.75, Math.min(2.1, Number(block.image.aspectRatio) || 1.55))
-              ),
-              maxHeight: "180px",
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={block.image.url}
-              alt={block.image.caption || "Dokumentasi"}
-              className="h-full w-full object-cover"
-            />
-          </div>
+          <PressFramedPhoto
+            image={block.image}
+            alt={block.image.caption || "Dokumentasi"}
+            maxWidthPx={colWidth}
+            maxCapHeightPx={195}
+            interactive={Boolean(photoOpts.onSelectPhoto)}
+            selected={
+              Boolean(photoOpts.activeSlotKey) &&
+              (block.image.slotKey === photoOpts.activeSlotKey ||
+                `inline:${block.image.url}` === photoOpts.activeSlotKey)
+            }
+            onSelect={(img) =>
+              photoOpts.onSelectPhoto?.(img.slotKey || `inline:${img.url}`)
+            }
+          />
           {(block.image.caption || block.image.credit) && (
             <figcaption className="mt-1 font-broadsheet text-[8.5px] leading-tight text-[#475569]">
               {block.image.caption}
@@ -139,19 +196,33 @@ function renderColumnBlock(block, idx, fontScale = 1) {
       if (!Array.isArray(block.images) || block.images.length === 0) return null;
       return (
         <div key={idx} className="my-2.5 grid grid-cols-2 gap-2 break-inside-avoid">
-          {block.images.slice(0, 4).map((img, i) => (
-            <figure key={i}>
-              <div className="aspect-[4/3] w-full overflow-hidden bg-[#e8e3d9]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img.url} alt={img.caption || "Foto"} className="h-full w-full object-cover" />
-              </div>
-              {img.caption && (
-                <figcaption className="mt-0.5 line-clamp-2 font-broadsheet text-[8px] text-[#475569]">
-                  {img.caption}
-                </figcaption>
-              )}
-            </figure>
-          ))}
+          {block.images.slice(0, 4).map((img, i) => {
+            const cellW = Math.max(60, Math.floor((colWidth - 8) / 2));
+            return (
+              <figure key={i}>
+                <PressFramedPhoto
+                  image={{ ...img, aspectRatio: img.aspectPreset && img.aspectPreset !== "auto" ? img.aspectRatio : 4 / 3 }}
+                  alt={img.caption || "Foto"}
+                  maxWidthPx={cellW}
+                  maxCapHeightPx={Math.round(cellW * 1.1)}
+                  interactive={Boolean(photoOpts.onSelectPhoto)}
+                  selected={
+                    Boolean(photoOpts.activeSlotKey) &&
+                    (img.slotKey === photoOpts.activeSlotKey ||
+                      `inline:${img.url}` === photoOpts.activeSlotKey)
+                  }
+                  onSelect={(clicked) =>
+                    photoOpts.onSelectPhoto?.(clicked.slotKey || `inline:${clicked.url}`)
+                  }
+                />
+                {img.caption && (
+                  <figcaption className="mt-0.5 line-clamp-2 font-broadsheet text-[8px] text-[#475569]">
+                    {img.caption}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          })}
         </div>
       );
 
@@ -177,7 +248,13 @@ function renderColumnBlock(block, idx, fontScale = 1) {
   }
 }
 
-export default function NewspaperPageView({ page, zoom = 0.72, showBleedMarks = false }) {
+export default function NewspaperPageView({
+  page,
+  zoom = 0.72,
+  showBleedMarks = false,
+  activePhotoSlotKey = "",
+  onSelectPhoto,
+}) {
   if (!page) return null;
 
   const virtualW = page.paper.px.width;
@@ -306,24 +383,27 @@ export default function NewspaperPageView({ page, zoom = 0.72, showBleedMarks = 
 
                   {sh.image?.url && (
                     <figure className={isSideImage ? "" : "mt-2.5"}>
-                      <div
-                        className="w-full overflow-hidden bg-[#e8e3d9]"
-                        style={{
-                          maxHeight: isSideImage
-                            ? "190px"
-                            : `${Math.round(virtualH * 0.27)}px`,
-                          aspectRatio: String(
-                            Math.max(1.25, Math.min(2.1, Number(sh.image.aspectRatio) || 16 / 9))
-                          ),
-                        }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={sh.image.url}
-                          alt={sh.headline}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
+                      <PressFramedPhoto
+                        image={sh.image}
+                        alt={sh.headline}
+                        maxWidthPx={
+                          isSideImage
+                            ? Math.round((page.contentWidth - 16) * 0.44)
+                            : page.contentWidth
+                        }
+                        maxCapHeightPx={
+                          isSideImage ? 190 : Math.round(virtualH * 0.27)
+                        }
+                        interactive={Boolean(onSelectPhoto)}
+                        selected={
+                          Boolean(activePhotoSlotKey) &&
+                          (sh.image.slotKey === activePhotoSlotKey ||
+                            (page.isFirstPage && activePhotoSlotKey === "lead"))
+                        }
+                        onSelect={(clicked) =>
+                          onSelectPhoto?.(clicked.slotKey || "lead")
+                        }
+                      />
                       {(sh.image.caption || sh.image.credit) && (
                         <figcaption className="mt-1 font-broadsheet text-[8.5px] leading-tight text-[#64748b]">
                           {sh.image.caption}
@@ -358,7 +438,12 @@ export default function NewspaperPageView({ page, zoom = 0.72, showBleedMarks = 
                       : "overflow-hidden"
                   }
                 >
-                  {colBlocks.map((b, bIdx) => renderColumnBlock(b, bIdx, fScale))}
+                  {colBlocks.map((b, bIdx) =>
+                    renderColumnBlock(b, bIdx, fScale, page.colWidth, {
+                      activeSlotKey: activePhotoSlotKey,
+                      onSelectPhoto,
+                    })
+                  )}
                 </div>
               ))}
             </div>
