@@ -4,6 +4,8 @@ import { getAllPublicArticles } from "@/lib/data";
 import { suggestInternalLinks } from "@/lib/editorial/internalLinking";
 import { checkSeoAiRateLimit, runSeoAiAssistant } from "@/lib/seo/seoAiService";
 
+export const maxDuration = 60;
+
 export async function POST(req) {
   const supabase = createClient();
   const {

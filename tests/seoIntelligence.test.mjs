@@ -325,3 +325,38 @@ test("20. Evaluasi real-time bersifat deterministik, bereaksi terhadap perubahan
   assert.equal(blocked.allowed, false);
   assert.ok(blocked.retryAfterSec >= 1);
 });
+
+test("21. Model Gemini yang timeout otomatis fallback ke model cadangan yang sehat", async () => {
+  let calls = 0;
+  const fallbackFetch = async () => {
+    calls += 1;
+    if (calls === 1) {
+      throw new Error("The operation was aborted due to timeout");
+    }
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [{ text: JSON.stringify({ summary: "OK", items: [{ title: "Judul Alternatif", reason: "Jelas" }] }) }],
+            },
+          },
+        ],
+        usageMetadata: { totalTokenCount: 120 },
+      }),
+      { status: 200 }
+    );
+  };
+
+  const res = await runSeoAiAssistant({
+    action: "suggest_title",
+    payload: { title: "Judul Awal", content: "Isi berita singkat." },
+    env: { GEMINI_API_KEY: "dummy-test-key" },
+    fetchFn: fallbackFetch,
+  });
+
+  assert.equal(res.available, true);
+  assert.equal(calls, 2);
+  assert.equal(res.structured.items[0].title, "Judul Alternatif");
+  assert.equal(res.usage.totalTokens, 120);
+});
