@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
 import { hydrateArticleEditorialData } from "./editorial/articleCodec";
+import { prepareSitemapArticles, DEFAULT_PRODUCTION_SITE_URL } from "./seo/sitemapBuilder";
 import {
   resolveAuthorPresentation,
   normalizeCollaborators,
@@ -448,8 +449,9 @@ export async function getReactionCounts(articleSlug) {
 // ---------------------------------------------------------------------
 
 export async function getAllArticlesForSitemap() {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_PRODUCTION_SITE_URL;
   if (!isSupabaseConfigured) {
-    return mockArticles.map((a) => ({ slug: a.slug, published_at: a.published_at }));
+    return prepareSitemapArticles(mockArticles.map(normalizeMockArticle), { siteUrl });
   }
   const { data, error } = await queryArticlesWithFallback((sel) =>
     supabase
@@ -462,10 +464,7 @@ export async function getAllArticlesForSitemap() {
     console.error("[KEMUTNEWS] getAllArticlesForSitemap error:", error);
     return [];
   }
-  return (data || [])
-    .map(normalizeDbArticle)
-    .filter(isPublicArticleVisible)
-    .map((a) => ({ slug: a.slug, published_at: a.updated_at || a.published_at }));
+  return prepareSitemapArticles((data || []).map(normalizeDbArticle), { siteUrl });
 }
 // ---------------------------------------------------------------------
 // ARTIKEL PER PENULIS (untuk halaman profil pribadi)
