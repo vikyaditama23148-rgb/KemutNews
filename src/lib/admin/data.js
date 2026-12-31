@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { hydrateArticleEditorialData } from "@/lib/editorial/articleCodec";
+import { evaluateArticleSeoIntelligence } from "@/lib/seo/seoIntelligence";
 
 export async function getAdminArticles() {
   const supabase = createClient();
@@ -512,6 +513,176 @@ export async function getTechnicalSeoAudit() {
     draftOrReviewCount,
     alertsCount: alerts.length,
     alerts: alerts.slice(0, 20),
+  };
+}
+
+/**
+ * Menghitung ringkasan & daftar artikel SEO Intelligence langsung dari database Supabase aktual
+ * dalam satu kali query terpusat (tanpa N+1 query atau dummy data).
+ */
+export async function getAdminSeoIntelligenceOverview() {
+  const supabase = createClient();
+  let rows = [];
+
+  const ext = await supabase
+    .from("articles")
+    .select(
+      "id, slug, title, subheadline, excerpt, content, cover_image_url, image_caption, image_credit, category_id, reading_time_minutes, seo_title, meta_description, canonical_url, editorial_status, template_key, blocks, sources, scheduled_at, published_at, updated_at, categories ( id, slug, name ), authors ( name, role )"
+    )
+    .order("published_at", { ascending: false });
+
+  if (!ext.error && Array.isArray(ext.data)) {
+    rows = ext.data;
+  } else {
+    const core = await supabase
+      .from("articles")
+      .select(
+        "id, slug, title, excerpt, content, cover_image_url, category_id, reading_time_minutes, published_at, categories ( id, slug, name ), authors ( name, role )"
+      )
+      .order("published_at", { ascending: false });
+    if (core.error) throw core.error;
+    rows = core.data || [];
+  }
+
+  let scoreSum = 0;
+  let excellentCount = 0;
+  let goodCount = 0;
+  let needsImprovementCount = 0;
+  let poorCount = 0;
+  let withBlockerCount = 0;
+  let missingMetaCount = 0;
+  let missingAltCount = 0;
+  let missingInternalLinksCount = 0;
+
+  const categoryDistMap = new Map();
+  const authorsSet = new Set();
+  const categoriesSet = new Set();
+  const items = [];
+
+  for (const row of rows) {
+    const hydrated = hydrateArticleEditorialData(row) || {};
+    const catName = row.categories?.name || "Tanpa Kategori";
+    const catSlug = row.categories?.slug || "";
+    const authorName = row.authors?.name || "Redaksi KEMUTNEWS";
+
+    const ev = evaluateArticleSeoIntelligence({
+      title: row.title,
+      subheadline: hydrated.subheadline,
+      excerpt: row.excerpt,
+      slug: row.slug,
+      coverUrl: row.cover_image_url,
+      imageCaption: hydrated.image_caption,
+      imageCredit: hydrated.image_credit,
+      seoTitle: hydrated.seo_title,
+      metaDescription: hydrated.meta_description,
+      canonicalUrl: hydrated.canonical_url,
+      focusKeyword: hydrated.focus_keyword,
+      robotsDirective: hydrated.robots_directive,
+      editorialStatus: hydrated.editorial_status,
+      scheduledAt: hydrated.scheduled_at,
+      publishedAt: row.published_at,
+      updatedAt: hydrated.updated_at,
+      division: hydrated.division,
+      articleType: hydrated.article_type,
+      templateKey: hydrated.template_key,
+      categoryId: row.category_id,
+      categoryName: catName,
+      categorySlug: catSlug,
+      authorName,
+      readingTimeMinutes: row.reading_time_minutes,
+      blocks: hydrated.blocks,
+      legacyMarkdown: hydrated.cleanContent,
+      sources: hydrated.sources,
+    });
+
+    scoreSum += ev.score;
+    if (ev.score >= 80) excellentCount += 1;
+    else if (ev.score >= 65) goodCount += 1;
+    else if (ev.score >= 50) needsImprovementCount += 1;
+    else poorCount += 1;
+
+    if (ev.technicalBlockers.length > 0) withBlockerCount += 1;
+    if (!ev.metrics.hasMetaDescription) missingMetaCount += 1;
+    if (ev.metrics.missingImageAltCount > 0 || ev.metrics.imageCount === 0) missingAltCount += 1;
+    if (ev.metrics.internalLinksCount === 0) missingInternalLinksCount += 1;
+
+    categoriesSet.add(catName);
+    authorsSet.add(authorName);
+
+    const catEntry = categoryDistMap.get(catName) || {
+      category: catName,
+      total: 0,
+      avgScore: 0,
+      scoreSum: 0,
+      excellent: 0,
+      good: 0,
+      needsWork: 0,
+      blockers: 0,
+    };
+    catEntry.total += 1;
+    catEntry.scoreSum += ev.score;
+    if (ev.score >= 80) catEntry.excellent += 1;
+    else if (ev.score >= 65) catEntry.good += 1;
+    else catEntry.needsWork += 1;
+    if (ev.technicalBlockers.length > 0) catEntry.blockers += 1;
+    categoryDistMap.set(catName, catEntry);
+
+    items.push({
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      category: catName,
+      author: authorName,
+      status: hydrated.editorial_status || "published",
+      publishedAt: row.published_at || null,
+      score: ev.score,
+      grade: ev.grade,
+      color: ev.color,
+      profileLabel: ev.profile.label,
+      focusKeyword: hydrated.focus_keyword || "",
+      blockerCount: ev.technicalBlockers.length,
+      blockerTitles: ev.technicalBlockers.map((b) => b.title),
+      isNoIndex: ev.metrics.isNoIndex,
+      hasMetaDescription: ev.metrics.hasMetaDescription,
+      missingImageAltCount: ev.metrics.missingImageAltCount,
+      imageCount: ev.metrics.imageCount,
+      internalLinksCount: ev.metrics.internalLinksCount,
+      redCount: ev.counts.red,
+      yellowCount: ev.counts.yellow,
+    });
+  }
+
+  const categoryDistribution = Array.from(categoryDistMap.values())
+    .map((c) => ({
+      category: c.category,
+      total: c.total,
+      avgScore: c.total > 0 ? Math.round(c.scoreSum / c.total) : 0,
+      excellent: c.excellent,
+      good: c.good,
+      needsWork: c.needsWork,
+      blockers: c.blockers,
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  return {
+    summary: {
+      totalArticles: rows.length,
+      averageScore: rows.length > 0 ? Math.round(scoreSum / rows.length) : 0,
+      excellentCount,
+      goodCount,
+      needsImprovementCount: needsImprovementCount + poorCount,
+      poorCount,
+      withBlockerCount,
+      missingMetaCount,
+      missingAltCount,
+      missingInternalLinksCount,
+    },
+    categoryDistribution,
+    filterOptions: {
+      categories: Array.from(categoriesSet).sort(),
+      authors: Array.from(authorsSet).sort(),
+    },
+    items,
   };
 }
 

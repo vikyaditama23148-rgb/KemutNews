@@ -129,6 +129,11 @@ export default async function AdminSeoManagerPage({ searchParams }) {
                 </Link>
               ))}
             </div>
+            <div className="mt-3 border-t border-cream-line pt-3 text-xs">
+              <Link href="/admin/analitik" className="font-bold text-gold-deep hover:underline">
+                Buka Dashboard Skor &amp; Audit KEMUT SEO Intelligence →
+              </Link>
+            </div>
           </div>
         </div>
       </div>

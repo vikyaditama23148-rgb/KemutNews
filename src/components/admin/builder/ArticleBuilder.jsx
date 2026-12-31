@@ -73,15 +73,17 @@ import {
   computeArticleMetrics,
   validateArticleTechnical,
 } from "@/lib/editorial/analyzer";
+import { evaluateArticleSeoIntelligence } from "@/lib/seo/seoIntelligence";
 import { createClient } from "@/lib/supabase/client";
 import CoverImageAdjuster from "@/components/admin/CoverImageAdjuster";
+import SeoIntelligencePanel from "@/components/admin/seo/SeoIntelligencePanel";
 import BlockInspector from "./BlockInspector";
 import ArticlePreviewPane from "./ArticlePreviewPane";
 
 const TABS = [
   { id: "builder", label: "Editor Blok", icon: Blocks },
   { id: "preview", label: "Live Preview", icon: Eye },
-  { id: "seo", label: "SEO & Sumber", icon: Globe },
+  { id: "seo", label: "SEO & Intelligence", icon: Globe },
   { id: "qc", label: "Quality Control & Alur", icon: ShieldCheck },
   { id: "assistant", label: "Asisten Editorial", icon: Sparkles },
   { id: "revisions", label: "Riwayat Revisi", icon: History },
@@ -301,6 +303,99 @@ export default function ArticleBuilder({
     [title, subheadline, excerpt, slug, coverUrl, imageCaption, imageCredit, seoTitle, metaDescription, blocks, sources, focusKeyword, division]
   );
 
+  // Debounced real-time SEO Intelligence evaluation (never lags editor typing)
+  const [seoInputSnapshot, setSeoInputSnapshot] = useState(() => ({
+    title: initialData?.title || "",
+    subheadline: initialData?.subheadline || "",
+    excerpt: initialData?.excerpt || "",
+    slug: initialData?.slug || "",
+    coverUrl: initialData?.cover_image_url || "",
+    imageCaption: initialData?.image_caption || "",
+    imageCredit: initialData?.image_credit || "",
+    seoTitle: initialData?.seo_title || "",
+    metaDescription: initialData?.meta_description || "",
+    canonicalUrl: initialData?.canonical_url || "",
+    focusKeyword: initialData?.focus_keyword || "",
+    robotsDirective: initialData?.robots_directive || "index, follow",
+    editorialStatus,
+    scheduledAt: initialData?.scheduled_at || null,
+    division: initialData?.division || "newsroom",
+    articleType: initialData?.article_type || "straight_news",
+    templateKey: initialData?.template_key || "",
+    categoryId: initialData?.category_id || "",
+    categoryName: selectedCategory?.name || "",
+    categorySlug: selectedCategory?.slug || "",
+    authorName: initialData?.authors?.name || "",
+    readingTimeMinutes: initialData?.reading_time_minutes || 3,
+    blocks: initialBlocks,
+    legacyMarkdown: initialData?.cleanContent || "",
+    sources: Array.isArray(initialData?.sources) ? initialData.sources : [],
+  }));
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSeoInputSnapshot({
+        title,
+        subheadline,
+        excerpt,
+        slug,
+        coverUrl,
+        imageCaption,
+        imageCredit,
+        seoTitle,
+        metaDescription,
+        canonicalUrl,
+        focusKeyword,
+        robotsDirective,
+        editorialStatus,
+        scheduledAt,
+        division,
+        articleType,
+        templateKey,
+        categoryId,
+        categoryName: selectedCategory?.name || "",
+        categorySlug: selectedCategory?.slug || "",
+        authorName,
+        readingTimeMinutes: Number(readingTime) || metrics.readingTimeMinutes,
+        blocks,
+        legacyMarkdown,
+        sources,
+      });
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [
+    title,
+    subheadline,
+    excerpt,
+    slug,
+    coverUrl,
+    imageCaption,
+    imageCredit,
+    seoTitle,
+    metaDescription,
+    canonicalUrl,
+    focusKeyword,
+    robotsDirective,
+    editorialStatus,
+    scheduledAt,
+    division,
+    articleType,
+    templateKey,
+    categoryId,
+    selectedCategory,
+    authorName,
+    readingTime,
+    metrics.readingTimeMinutes,
+    blocks,
+    legacyMarkdown,
+    sources,
+  ]);
+
+  const seoEvaluation = useMemo(
+    () => evaluateArticleSeoIntelligence(seoInputSnapshot),
+    [seoInputSnapshot]
+  );
+
   // Commit block array changes with Undo/Redo tracking
   const commitBlocks = useCallback(
     (nextBlocks) => {
@@ -414,6 +509,16 @@ export default function ArticleBuilder({
             canonical_url: canonicalUrl,
             editorial_status: editorialStatus,
             template_key: templateKey,
+            division,
+            article_type: articleType,
+            focus_keyword: focusKeyword,
+            language,
+            robots_directive: robotsDirective,
+            topic_slugs: topicSlugsRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+            entity_slugs: entitySlugsRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+            translation_lang: translationLang.trim(),
+            translation_slug: translationSlug.trim(),
+            audio_url: audioUrl.trim(),
             author_role: authorRole,
             author_type: authorType,
             author_affiliation: authorAffiliation,
@@ -422,6 +527,13 @@ export default function ArticleBuilder({
             checklist,
             update_history: updateHistory,
             scheduled_at: scheduledAt || null,
+            seo_snapshot: {
+              version: seoEvaluation.version,
+              score: seoEvaluation.score,
+              grade: seoEvaluation.grade,
+              color: seoEvaluation.color,
+              blockerCount: seoEvaluation.technicalBlockers.length,
+            },
             blocks,
           });
           const res = await fetch("/api/admin/autosave", {
@@ -787,6 +899,13 @@ export default function ArticleBuilder({
       update_history: updateHistory,
       scheduled_at: scheduledAt || null,
       updated_at: new Date().toISOString(),
+      seo_snapshot: {
+        version: seoEvaluation.version,
+        score: seoEvaluation.score,
+        grade: seoEvaluation.grade,
+        color: seoEvaluation.color,
+        blockerCount: seoEvaluation.technicalBlockers.length,
+      },
       blocks,
     }),
     [
@@ -817,6 +936,11 @@ export default function ArticleBuilder({
       checklist,
       updateHistory,
       scheduledAt,
+      seoEvaluation.version,
+      seoEvaluation.score,
+      seoEvaluation.grade,
+      seoEvaluation.color,
+      seoEvaluation.technicalBlockers.length,
       blocks,
     ]
   );
@@ -922,6 +1046,36 @@ export default function ArticleBuilder({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Real-Time SEO Score & Blocker Indicator Pill */}
+            <button
+              type="button"
+              onClick={() => setActiveTab("seo")}
+              title="Buka KEMUT SEO Intelligence"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                seoEvaluation.color === "green"
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : seoEvaluation.color === "yellow"
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                    : "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  seoEvaluation.color === "green"
+                    ? "bg-emerald-500"
+                    : seoEvaluation.color === "yellow"
+                      ? "bg-amber-500"
+                      : "bg-red-500"
+                }`}
+              />
+              <span>SEO {seoEvaluation.score}/100</span>
+              {seoEvaluation.technicalBlockers.length > 0 && (
+                <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                  {seoEvaluation.technicalBlockers.length} Blocker
+                </span>
+              )}
+            </button>
+
             <span className="hidden text-[11px] font-medium text-stone 2xl:inline">
               {metrics.wordCount} kata · {metrics.readingTimeMinutes} mnt ·{" "}
               <span className="text-gold-deep">{autosaveStatus}</span>
@@ -2050,9 +2204,44 @@ export default function ArticleBuilder({
         />
       )}
 
-      {/* TAB 3: SEO & SOURCES */}
+      {/* TAB 3: SEO INTELLIGENCE & SOURCES */}
       {activeTab === "seo" && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <SeoIntelligencePanel
+            evaluation={seoEvaluation}
+            draftContext={{
+              title,
+              excerpt,
+              slug,
+              seoTitle,
+              metaDescription,
+              coverUrl,
+              imageCaption,
+              content: compiledMarkdown,
+              categorySlug: selectedCategory?.slug || "",
+              categoryName: selectedCategory?.name || "",
+              tags,
+              topicSlugs: topicSlugsList,
+              entitySlugs: entitySlugsList,
+            }}
+            focusKeyword={focusKeyword}
+            onChangeFocusKeyword={setFocusKeyword}
+            onApplySeoTitle={(val) => setSeoTitle(val)}
+            onApplyMetaDescription={(val) => setMetaDescription(val)}
+            onInsertInternalLink={(item) => {
+              const linkBlock = createBlock("related_articles", {
+                data: {
+                  title: "Baca Juga",
+                  articles: [{ title: item.title, url: item.url, note: item.reason || "" }],
+                },
+              });
+              commitBlocks([...blocks, linkBlock]);
+              setSelectedBlockId(linkBlock.id);
+              setActiveTab("builder");
+            }}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">Pengaturan SEO &amp; Distribusi</h2>
             <div>
@@ -2261,22 +2450,6 @@ export default function ArticleBuilder({
                 </ul>
               )}
             </div>
-
-            {/* Google Search Snippet Preview */}
-            <div className="rounded-xl border border-cream-line bg-cream-soft p-4">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-stone">
-                Simulasi Cuplikan Pencarian Google
-              </p>
-              <p className="text-xs text-emerald-700 dark:text-emerald-400">
-                https://kemut-news.vercel.app/artikel/{slug || "slug-artikel"}
-              </p>
-              <p className="mt-0.5 text-base font-semibold text-blue-700 dark:text-blue-400">
-                {seoTitle || title || "Judul Artikel — KEMUTNEWS"}
-              </p>
-              <p className="mt-1 line-clamp-2 text-xs text-stone">
-                {metaDescription || excerpt || "Deskripsi singkat artikel berita akan tampil di sini."}
-              </p>
-            </div>
           </div>
 
           <div className="space-y-4 rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
@@ -2344,6 +2517,7 @@ export default function ArticleBuilder({
                 ))}
               </div>
             )}
+          </div>
           </div>
         </div>
       )}

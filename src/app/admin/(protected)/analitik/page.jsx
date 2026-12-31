@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getAdminAnalyticsSummary, getTechnicalSeoAudit } from "@/lib/admin/data";
+import { getAdminAnalyticsSummary, getAdminSeoIntelligenceOverview } from "@/lib/admin/data";
 import { fetchSearchConsoleSummary } from "@/lib/seo/searchConsole";
+import SeoDashboardClient from "@/components/admin/seo/SeoDashboardClient";
 import {
   Eye,
   Newspaper,
@@ -8,19 +9,21 @@ import {
   Heart,
   ExternalLink,
   Info,
-  AlertTriangle,
   SearchCheck,
-  CheckCircle2,
+  Sparkles,
 } from "lucide-react";
 
-export const metadata = { title: "Analitik & SEO Intelligence — Admin" };
+export const metadata = { title: "KEMUT SEO Intelligence & Analitik — Admin" };
 
 export default async function AdminAnalyticsPage() {
-  const [stats, audit, gsc] = await Promise.all([
+  const [stats, seoOverview, gsc] = await Promise.all([
     getAdminAnalyticsSummary(),
-    getTechnicalSeoAudit(),
+    getAdminSeoIntelligenceOverview(),
     fetchSearchConsoleSummary(),
   ]);
+
+  const publishedCount = seoOverview.items.filter((i) => i.status === "published").length;
+  const draftOrReviewCount = seoOverview.items.length - publishedCount;
 
   return (
     <div className="space-y-8">
@@ -35,9 +38,9 @@ export default async function AdminAnalyticsPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5">
           <Newspaper size={18} className="text-gold-deep" />
-          <p className="mt-3 font-display text-3xl font-bold text-ink">{audit.publishedCount}</p>
+          <p className="mt-3 font-display text-3xl font-bold text-ink">{publishedCount}</p>
           <p className="mt-1 text-xs font-semibold uppercase text-stone">
-            Artikel Terbit ({audit.draftOrReviewCount} Draft/Review)
+            Artikel Terbit ({draftOrReviewCount} Draft/Review)
           </p>
         </div>
         <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-5">
@@ -158,47 +161,23 @@ export default async function AdminAnalyticsPage() {
         )}
       </div>
 
-      {/* Technical SEO Audit Alerts */}
-      <div className="rounded-2xl border border-cream-line bg-brand-surfaceLowest p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink">
-            {audit.alertsCount > 0 ? (
-              <AlertTriangle size={18} className="text-amber-600" />
-            ) : (
-              <CheckCircle2 size={18} className="text-emerald-600" />
-            )}
-            Audit Teknis SEO Artikel ({audit.alertsCount} perlu perhatian)
+      {/* Centralized KEMUT SEO Intelligence Dashboard */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink">
+            <Sparkles size={19} className="text-gold-deep" /> Dashboard KEMUT SEO Intelligence
           </h2>
           <Link href="/admin/seo" className="text-xs font-semibold text-gold-deep hover:underline">
-            Kelola Redirect &amp; Sitemap →
+            Kelola Redirect 301 &amp; Endpoint Sitemap →
           </Link>
         </div>
-        {audit.alerts.length === 0 ? (
-          <p className="text-xs text-emerald-700 dark:text-emerald-300">
-            Seluruh artikel memenuhi kelengkapan teknis dasar (gambar sampul, judul, meta description, dan kategori).
-          </p>
-        ) : (
-          <div className="divide-y divide-cream-line">
-            {audit.alerts.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs">
-                <div className="min-w-0">
-                  <Link href={`/admin/artikel/${item.id}`} className="font-bold text-ink hover:underline">
-                    {item.title}
-                  </Link>
-                  <p className="mt-0.5 text-amber-700 dark:text-amber-300">
-                    {item.issues.join(" · ")}
-                  </p>
-                </div>
-                <Link
-                  href={`/admin/artikel/${item.id}`}
-                  className="shrink-0 rounded-full border border-cream-line px-3 py-1 font-semibold text-ink hover:border-gold"
-                >
-                  Perbaiki
-                </Link>
-              </div>
-            ))}
-          </div>
-        )}
+
+        <SeoDashboardClient
+          summary={seoOverview.summary}
+          categoryDistribution={seoOverview.categoryDistribution}
+          filterOptions={seoOverview.filterOptions}
+          items={seoOverview.items}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
