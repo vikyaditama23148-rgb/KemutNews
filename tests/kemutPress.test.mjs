@@ -299,3 +299,35 @@ test("6. Manual photo adjustments apply to lead and inline images without mutati
   const paged = paginateNewspaper(comp);
   assert.ok(paged.totalPages >= 1);
 });
+
+import {
+  PRESS_THEMES,
+  SOCIAL_POST_STYLES,
+  getPressTheme,
+  getSocialStyleMeta,
+} from "../src/lib/press/templateRegistry.js";
+
+test("7. Modern press themes and social post styles propagate cleanly through composition and pagination", () => {
+  assert.equal(PRESS_THEMES.length, 3);
+  assert.equal(SOCIAL_POST_STYLES.length, 4);
+  assert.equal(getPressTheme("swiss_cobalt").palette.accentCrimson, "#1d4ed8");
+  assert.equal(getSocialStyleMeta("broadsheet_zine").label, "Koran Modern Swiss");
+
+  const comp = buildSingleArticleComposition({
+    rawArticle: {
+      id: "art-theme",
+      slug: "uji-tema-modern",
+      title: "Desain Surat Kabar Digital Modern KEMUT PRESS",
+      excerpt: "Ringkasan laporan.",
+      content: "Isi paragraf laporan modern untuk menguji propagasi tema koran digital.",
+      categories: { slug: "kabar-kemut", name: "Kabar KEMUT" },
+      authors: { name: "Viky Aditama", role: "Pimpinan Redaksi" },
+      published_at: "2027-01-01T08:00:00Z",
+    },
+    config: { pressTheme: "swiss_cobalt" },
+  });
+
+  assert.equal(comp.pressTheme, "swiss_cobalt");
+  const paged = paginateNewspaper(comp);
+  assert.equal(paged.pages[0].pressTheme, "swiss_cobalt");
+});

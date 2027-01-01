@@ -51,6 +51,102 @@ export const EDITORIAL_PALETTE = {
   ruleLight: "#d8d3c8",
 };
 
+export const PRESS_THEMES = [
+  {
+    id: "classic_broadsheet",
+    label: "Klasik Modern",
+    description: "Kertas berita hangat ala koran nasional dengan aksen marun KEMUT.",
+    swatchBg: "#fcfbf7",
+    swatchAccent: "#93000b",
+    palette: {
+      paperBg: "#fcfbf7",
+      paperTint: "#f3efe6",
+      ink: "#111827",
+      inkMuted: "#475569",
+      inkSubtle: "#64748b",
+      accentCrimson: "#93000b",
+      accentSoft: "#fdecec",
+      ruleDark: "#111827",
+      ruleLight: "#d9d4c7",
+    },
+  },
+  {
+    id: "swiss_cobalt",
+    label: "Swiss Editorial",
+    description: "Putih galeri bersih bernuansa koran digital modern Eropa & Guardian/NYT.",
+    swatchBg: "#f8fafc",
+    swatchAccent: "#1d4ed8",
+    palette: {
+      paperBg: "#f8fafc",
+      paperTint: "#eef2f6",
+      ink: "#0f172a",
+      inkMuted: "#334155",
+      inkSubtle: "#64748b",
+      accentCrimson: "#1d4ed8",
+      accentSoft: "#dbeafe",
+      ruleDark: "#0f172a",
+      ruleLight: "#cbd5e1",
+    },
+  },
+  {
+    id: "heritage_warm",
+    label: "Arsip Nusantara",
+    description: "Kertas gading lembut dengan tipografi tinta gelap dan aksen terakota.",
+    swatchBg: "#faf6ed",
+    swatchAccent: "#9a3412",
+    palette: {
+      paperBg: "#faf6ed",
+      paperTint: "#f2eadb",
+      ink: "#1c1917",
+      inkMuted: "#57534e",
+      inkSubtle: "#78716c",
+      accentCrimson: "#9a3412",
+      accentSoft: "#ffedd5",
+      ruleDark: "#1c1917",
+      ruleLight: "#d6cfc2",
+    },
+  },
+];
+
+export function getPressTheme(themeId) {
+  return PRESS_THEMES.find((t) => t.id === themeId) || PRESS_THEMES[0];
+}
+
+export const SOCIAL_POST_STYLES = [
+  {
+    id: "editorial_glass",
+    label: "Headline Immersive",
+    badge: "Paling Populer",
+    description: "Foto penuh dengan gradasi sinematik gelap, glass badge, dan tipografi headline tebal.",
+    previewColors: ["#0b1120", "#dc2626", "#f8fafc"],
+  },
+  {
+    id: "broadsheet_zine",
+    label: "Koran Modern Swiss",
+    badge: "Khas Pers",
+    description: "Gaya halaman depan koran kekinian: kertas hangat, hairline grid, dan bingkai foto rapi.",
+    previewColors: ["#faf7f0", "#93000b", "#111827"],
+  },
+  {
+    id: "crimson_bold",
+    label: "Breaking Statement",
+    badge: "Sorotan Cepat",
+    description: "Kontras tajam bernuansa redaksi malam dengan aksen marun menyala & kisi modern.",
+    previewColors: ["#0f172a", "#ef4444", "#fca5a5"],
+  },
+  {
+    id: "clean_magazine",
+    label: "Majalah & Feature",
+    badge: "Estetik Bersih",
+    description: "Ruang putih lapang ala majalah digital, kartu mengambang lembut, dan label waktu baca.",
+    previewColors: ["#ffffff", "#1e293b", "#be123c"],
+  },
+];
+
+export function getSocialStyleMeta(styleId) {
+  return SOCIAL_POST_STYLES.find((s) => s.id === styleId) || SOCIAL_POST_STYLES[0];
+}
+
 export const TYPOGRAPHY_TOKENS = {
   masthead: { family: "serif", weight: 900, letterSpacing: 0.08 },
   mainHeadline: { family: "serif", weight: 900, lineHeight: 1.12 },

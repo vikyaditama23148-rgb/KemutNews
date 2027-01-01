@@ -394,6 +394,7 @@ export function paginateNewspaper(composition) {
   const {
     mode,
     paper,
+    pressTheme = "classic_broadsheet",
     marginsMm,
     showBleedMarks,
     archetype,
@@ -502,6 +503,7 @@ export function paginateNewspaper(composition) {
     ...p,
     pageNumber: idx + 1,
     totalPages,
+    pressTheme,
     showBleedMarks: Boolean(showBleedMarks),
   }));
 

@@ -209,6 +209,7 @@ export function buildSingleArticleComposition({
   return {
     mode: "single",
     paper,
+    pressTheme: config.pressTheme || template.config?.pressTheme || "classic_broadsheet",
     marginsMm: Number(config.marginsMm) || template.config?.marginsMm || DEFAULT_PRESS_SETTINGS.defaultMarginsMm,
     showBleedMarks: Boolean(config.showBleedMarks ?? template.config?.showBleedMarks ?? false),
     archetype: requestedArchetype,
@@ -379,6 +380,7 @@ export function buildEditionComposition({
   return {
     mode: "edition",
     paper,
+    pressTheme: config.pressTheme || template.config?.pressTheme || "classic_broadsheet",
     marginsMm: Number(config.marginsMm) || template.config?.marginsMm || DEFAULT_PRESS_SETTINGS.defaultMarginsMm,
     showBleedMarks: Boolean(config.showBleedMarks ?? template.config?.showBleedMarks ?? false),
     archetype: config.archetype && config.archetype !== "auto" ? config.archetype : "hero_front_page",

@@ -33,6 +33,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   LAYOUT_ARCHETYPES,
   PAPER_SIZES,
+  PRESS_THEMES,
   SOCIAL_EXPORT_PRESETS,
 } from "@/lib/press/templateRegistry";
 import {
@@ -54,6 +55,7 @@ import {
 } from "@/lib/press/pressActions";
 import NewspaperPageView from "./NewspaperPageView";
 import PressPhotoControls from "./PressPhotoControls";
+import { SocialPosterCanvasPreview, SocialPosterControlsSidebar } from "./SocialPosterStudio";
 
 function triggerBrowserDownload(blob, fileName) {
   const url = URL.createObjectURL(blob);
@@ -92,6 +94,9 @@ export default function NewspaperEditorClient({
   );
   const [templateKey, setTemplateKey] = useState(
     publication.template_key || initialCfg.templateKey || "modern_editorial"
+  );
+  const [pressTheme, setPressTheme] = useState(
+    initialCfg.pressTheme || "classic_broadsheet"
   );
   const [columns, setColumns] = useState(Number(initialCfg.columns) || 0);
   const [fontScale, setFontScale] = useState(Number(initialCfg.fontScale) || 1);
@@ -134,6 +139,17 @@ export default function NewspaperEditorClient({
 
   // Workspace controls
   const [activeTab, setActiveTab] = useState("layout"); // layout | media | edition | export
+  const [previewMode, setPreviewMode] = useState("newspaper"); // newspaper | social
+  const [socialPresetId, setSocialPresetId] = useState("ig_feed");
+  const [socialStyleId, setSocialStyleId] = useState(initialCfg.socialStyleId || "editorial_glass");
+  const [socialOptions, setSocialOptions] = useState(
+    initialCfg.socialOptions || {
+      showDeck: true,
+      showAuthor: true,
+      showReadBadge: true,
+      customBadge: "",
+    }
+  );
   const [currentPageIdx, setCurrentPageIdx] = useState(0);
   const [zoom, setZoom] = useState(0.66);
   const [statusMsg, setStatusMsg] = useState("");
@@ -147,6 +163,9 @@ export default function NewspaperEditorClient({
       orientation,
       archetype,
       templateKey,
+      pressTheme,
+      socialStyleId,
+      socialOptions,
       columns,
       fontScale,
       headlineScale,
@@ -171,6 +190,9 @@ export default function NewspaperEditorClient({
       orientation,
       archetype,
       templateKey,
+      pressTheme,
+      socialStyleId,
+      socialOptions,
       columns,
       fontScale,
       headlineScale,
@@ -343,6 +365,7 @@ export default function NewspaperEditorClient({
   function handleResetAutomatic() {
     setArchetype("auto");
     setTemplateKey(publication.mode === "edition" ? "broadsheet_front" : "modern_editorial");
+    setPressTheme("classic_broadsheet");
     setColumns(0);
     setFontScale(1);
     setHeadlineScale(1);
@@ -616,8 +639,13 @@ export default function NewspaperEditorClient({
     const preset = SOCIAL_EXPORT_PRESETS.find((p) => p.id === presetId) || SOCIAL_EXPORT_PRESETS[0];
     try {
       setExportProgress({ current: 1, total: 1, stage: `Merender ${preset.label}...` });
-      const blob = await exportSocialGraphicBlob({ composition, presetId });
-      const fileName = `kemut-press-${presetId}.png`;
+      const blob = await exportSocialGraphicBlob({
+        composition,
+        presetId,
+        styleId: socialStyleId,
+        options: socialOptions,
+      });
+      const fileName = `kemut-press-${presetId}-${socialStyleId}.png`;
       triggerBrowserDownload(blob, fileName);
       await persistExportRecord(blob, fileName, presetId, 1);
       setStatusMsg(`Poster ${preset.label} berhasil dibuat & diunduh.`);
@@ -761,70 +789,115 @@ export default function NewspaperEditorClient({
         <div className="flex flex-col rounded-2xl border border-cream-line bg-slate-200/70 dark:bg-slate-900/60">
           {/* Preview Controls Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cream-line bg-brand-surfaceLowest px-4 py-2.5 rounded-t-2xl">
-            {/* Page Navigation */}
-            <div className="flex items-center gap-1.5">
+            {/* Workspace Preview Switcher: Newspaper vs Social Media Studio */}
+            <div className="flex items-center gap-1 rounded-xl border border-cream-line bg-brand-surfaceLow p-1">
               <button
                 type="button"
-                onClick={() => setCurrentPageIdx((p) => Math.max(0, p - 1))}
-                disabled={safePageIdx <= 0}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-cream-line text-ink hover:border-brand-primary disabled:opacity-35"
-                aria-label="Halaman Sebelumnya"
+                onClick={() => setPreviewMode("newspaper")}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  previewMode === "newspaper"
+                    ? "bg-brand-night text-white dark:bg-brand-primary"
+                    : "text-stone hover:text-ink"
+                }`}
               >
-                <ChevronLeft size={15} />
+                Pratinjau Koran
               </button>
-              <span className="px-2 text-xs font-bold text-ink">
-                Halaman {pages.length > 0 ? safePageIdx + 1 : 0} / {pages.length}
-              </span>
               <button
                 type="button"
-                onClick={() => setCurrentPageIdx((p) => Math.min(pages.length - 1, p + 1))}
-                disabled={safePageIdx >= pages.length - 1}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-cream-line text-ink hover:border-brand-primary disabled:opacity-35"
-                aria-label="Halaman Berikutnya"
+                onClick={() => {
+                  setPreviewMode("social");
+                  setActiveTab("export");
+                }}
+                className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  previewMode === "social"
+                    ? "bg-brand-primary text-white"
+                    : "text-stone hover:text-ink"
+                }`}
               >
-                <ChevronRight size={15} />
+                <Sparkles size={11} /> Studio Poster IG &amp; Medsos
               </button>
             </div>
 
-            {/* Paper Label */}
-            <span className="hidden text-[11px] font-semibold uppercase tracking-wider text-stone sm:inline">
-              {paperSize} · {orientation} · {composition?.columns || 2} Kolom
-            </span>
+            {previewMode === "newspaper" ? (
+              <>
+                {/* Page Navigation */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPageIdx((p) => Math.max(0, p - 1))}
+                    disabled={safePageIdx <= 0}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-cream-line text-ink hover:border-brand-primary disabled:opacity-35"
+                    aria-label="Halaman Sebelumnya"
+                  >
+                    <ChevronLeft size={15} />
+                  </button>
+                  <span className="px-2 text-xs font-bold text-ink">
+                    Halaman {pages.length > 0 ? safePageIdx + 1 : 0} / {pages.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPageIdx((p) => Math.min(pages.length - 1, p + 1))}
+                    disabled={safePageIdx >= pages.length - 1}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-cream-line text-ink hover:border-brand-primary disabled:opacity-35"
+                    aria-label="Halaman Berikutnya"
+                  >
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
 
-            {/* Zoom & Quick Print */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.1).toFixed(2))))}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-cream-line text-ink hover:border-brand-primary"
-                aria-label="Perkecil preview"
-              >
-                <ZoomOut size={14} />
-              </button>
-              <span className="w-12 text-center font-mono text-xs font-bold text-ink">
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(1.2, Number((z + 0.1).toFixed(2))))}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-cream-line text-ink hover:border-brand-primary"
-                aria-label="Perbesar preview"
-              >
-                <ZoomIn size={14} />
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-cream-line bg-brand-surfaceLow px-2.5 py-1.5 text-[11px] font-bold text-ink hover:border-brand-primary"
-              >
-                <Printer size={13} /> Cetak Vektor
-              </button>
-            </div>
+                {/* Zoom & Quick Print */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.1).toFixed(2))))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-cream-line text-ink hover:border-brand-primary"
+                    aria-label="Perkecil preview"
+                  >
+                    <ZoomOut size={14} />
+                  </button>
+                  <span className="w-12 text-center font-mono text-xs font-bold text-ink">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setZoom((z) => Math.min(1.2, Number((z + 0.1).toFixed(2))))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-cream-line text-ink hover:border-brand-primary"
+                    aria-label="Perbesar preview"
+                  >
+                    <ZoomIn size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-cream-line bg-brand-surfaceLow px-2.5 py-1.5 text-[11px] font-bold text-ink hover:border-brand-primary"
+                  >
+                    <Printer size={13} /> Cetak Vektor
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-stone">
+                <span>Live Preview Poster Resolusi Tinggi</span>
+              </div>
+            )}
           </div>
 
           {/* Preview Canvas Viewport */}
           <div className="scroll-thin flex-1 overflow-auto p-6">
-            {currentPage ? (
+            {previewMode === "social" ? (
+              composition ? (
+                <SocialPosterCanvasPreview
+                  composition={composition}
+                  presetId={socialPresetId}
+                  styleId={socialStyleId}
+                  options={socialOptions}
+                />
+              ) : (
+                <div className="py-20 text-center text-sm text-stone">
+                  Memuat komposisi poster media sosial...
+                </div>
+              )
+            ) : currentPage ? (
               <NewspaperPageView
                 page={currentPage}
                 zoom={zoom}
@@ -963,6 +1036,44 @@ export default function NewspaperEditorClient({
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-semibold uppercase text-stone">
+                    Gaya &amp; Nuansa Koran Digital
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {PRESS_THEMES.map((th) => {
+                      const active = pressTheme === th.id;
+                      return (
+                        <button
+                          key={th.id}
+                          type="button"
+                          onClick={() => setPressTheme(th.id)}
+                          title={th.description}
+                          className={`flex flex-col items-start gap-1 rounded-xl border p-2 text-left transition ${
+                            active
+                              ? "border-brand-primary bg-brand-primary/5 ring-1 ring-brand-primary/30"
+                              : "border-cream-line hover:border-brand-primary/60"
+                          }`}
+                        >
+                          <div className="flex items-center gap-1">
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-black/20"
+                              style={{ backgroundColor: th.swatchBg }}
+                            />
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: th.swatchAccent }}
+                            />
+                          </div>
+                          <span className="text-[10px] font-bold leading-tight text-ink">
+                            {th.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>
@@ -1428,30 +1539,41 @@ export default function NewspaperEditorClient({
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-cream-line pt-3">
-                  <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-brand-primary">
-                    <Share2 size={13} /> C. Ekspor Media Sosial (Desain Adaptif)
-                  </span>
-                  <p className="text-[11px] text-stone">
-                    Poster editorial dirancang khusus sesuai rasio masing-masing platform (bukan sekadar crop PDF).
-                  </p>
-                  <div className="space-y-1.5">
-                    {SOCIAL_EXPORT_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        disabled={Boolean(exportProgress)}
-                        onClick={() => handleExportSocial(preset.id)}
-                        className="flex w-full items-center justify-between rounded-xl border border-cream-line px-3.5 py-2.5 text-left transition hover:border-brand-primary hover:bg-brand-surfaceLow disabled:opacity-50"
-                      >
-                        <div>
-                          <div className="text-xs font-bold text-ink">{preset.label}</div>
-                          <div className="text-[10px] text-stone">{preset.formatLabel}</div>
-                        </div>
-                        <Download size={14} className="text-brand-primary" />
-                      </button>
-                    ))}
+                <div className="space-y-3 border-t border-cream-line pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-brand-primary">
+                      <Share2 size={13} /> C. Studio Poster IG &amp; Media Sosial
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewMode("social")}
+                      className="rounded-lg bg-brand-primary/10 px-2 py-0.5 text-[10px] font-bold text-brand-primary hover:bg-brand-primary hover:text-white"
+                    >
+                      Lihat Preview ↗
+                    </button>
                   </div>
+                  <p className="text-[11px] text-stone">
+                    Desain editorial kekinian khusus Instagram, Story/WhatsApp, dan Facebook. Perubahan gaya langsung tampil di layar utama.
+                  </p>
+                  <SocialPosterControlsSidebar
+                    presetId={socialPresetId}
+                    onChangePresetId={(id) => {
+                      setSocialPresetId(id);
+                      setPreviewMode("social");
+                    }}
+                    styleId={socialStyleId}
+                    onChangeStyleId={(st) => {
+                      setSocialStyleId(st);
+                      setPreviewMode("social");
+                    }}
+                    options={socialOptions}
+                    onChangeOptions={(updater) => {
+                      setSocialOptions(updater);
+                      setPreviewMode("social");
+                    }}
+                    exportProgress={exportProgress}
+                    onExportCurrent={handleExportSocial}
+                  />
                 </div>
               </>
             )}
